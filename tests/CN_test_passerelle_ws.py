@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #e04107
+# VERSION CN : 0.1.0  #10bd2f
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs du flux WebSocket de la passerelle
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=e04107 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=10bd2f ▼▼▼
 """Bancs du flux WebSocket de la passerelle (GET /ws). Un vrai noyau, une vraie passerelle sur un port libre, un client écrit à la main sur un socket :
 la poignée de main (RFC 6455), l'authentification (cookie ou jeton en paramètre), le refus d'un autre site, les pings, la fermeture, la limite par compte."""
 from __future__ import annotations
@@ -168,6 +168,60 @@ class Flux(unittest.TestCase):
                 break
             time.sleep(0.1)
         self.assertEqual(lire_entete(self.ouvrir())[0], 101)
+
+    def attendre(self, s, type_="notif", n=6):
+        for _ in range(n):
+            op, charge = lire_trame(s)
+            if op == 1 and json.loads(charge).get("type") == type_:
+                return json.loads(charge)
+        self.fail("aucune trame %s" % type_)
+
+    def test_une_notification_emise_part_aussitot_avec_les_compteurs_du_compte(self):
+        s = self.ouvrir()
+        lire_entete(s)
+        lire_trame(s)
+        r = self.n.executeur.executer("notifications.emettre", "humain", {"titre": "Disque presque plein", "source": "essai", "niveau": "critique", "dest": ["admins"]}, compte="chef@x.fr")
+        self.assertEqual(r["statut"], "faite", r)
+        t = self.attendre(s)
+        self.assertEqual((t["op"], t["ligne"]["titre"], t["ligne"]["niveau"], t["ligne"]["vu"]), ("ouvre", "Disque presque plein", "critique", False))
+        self.assertEqual((t["compteurs"]["total"], t["compteurs"]["critiques"], t["compteurs"]["non_vues"]), (1, 1, 1))
+        self.assertRegex(t["ligne"]["ts"], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")                # la forme que lit /api/notifs
+
+    def test_resoudre_et_supprimer_se_poussent_aussi(self):
+        s = self.ouvrir()
+        lire_entete(s)
+        lire_trame(s)
+        nid = self.n.executeur.executer("notifications.emettre", "humain", {"titre": "Panne", "source": "essai", "dest": ["admins"]}, compte="chef@x.fr")["resultat"]["id"]
+        self.attendre(s)
+        self.n.executeur.executer("notifications.resoudre", "humain", {"id": nid}, compte="chef@x.fr")
+        t = self.attendre(s)
+        self.assertEqual((t["op"], t["ligne"]["id"], t["ligne"]["resolue"]), ("resout", nid, True))
+        self.n.executeur.executer("notifications.supprimer", "humain", {"id": nid}, compte="chef@x.fr")
+        t = self.attendre(s)
+        self.assertEqual((t["op"], t["id"]), ("supprime", nid))
+
+    def test_une_notification_visee_a_un_autre_compte_ne_part_pas(self):
+        import http.client
+        c = http.client.HTTPConnection("127.0.0.1", self.g.port, timeout=10)
+        c.request("POST", "/api/connexion", body=json.dumps({"compte": "bea@x.fr", "mot_de_passe": MDP}).encode(), headers={"Content-Type": "application/json"})
+        r = c.getresponse()
+        r.read()
+        cookie_bea = r.getheader("Set-Cookie").split(";")[0]
+        c.close()
+        ancien = self.cookie
+        self.cookie = cookie_bea
+        s = self.ouvrir()
+        self.cookie = ancien
+        lire_entete(s)
+        lire_trame(s)
+        self.n.executeur.executer("notifications.emettre", "humain", {"titre": "Pour le chef", "source": "essai", "dest": ["chef@x.fr"]}, compte="chef@x.fr")
+        s.settimeout(2)
+        try:
+            while True:
+                op, charge = lire_trame(s)
+                self.assertNotEqual(json.loads(charge).get("type"), "notif", "bea ne doit rien recevoir")
+        except (socket.timeout, TimeoutError):
+            pass
 
     def test_une_session_fermee_arrete_le_flux(self):
         ancien = pg.WS_PAS

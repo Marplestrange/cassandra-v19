@@ -6,13 +6,13 @@
 // MAIL       : marplestrange@cassandra.center
 // MODULE     : interface
 // ZONE       : CN
-// VERSION CN : 0.1.0  #d00d66
+// VERSION CN : 0.1.0  #bf1aeb
 // VERSION EC : néant
 // EC LIÉES   : néant
 // RÔLE       : tout le code de l'interface extrait de la V18, versionné.
 // MÉTHODE    : GÉNÉRÉ par outils/ui/CN_assembler.py à partir de docs/v18/CN_interface_v18.html : ne pas modifier à la main, modifier la source ou l'assembleur.
 // ══════════════════════════════════════════════════════════════════════════════
-// ▼▼▼ BORNE CN version=0.1.0 empreinte=d00d66 ▼▼▼
+// ▼▼▼ BORNE CN version=0.1.0 empreinte=bf1aeb ▼▼▼
 
 // LOT 8 (B31) : UN ÉTAT PAR ÉCRAN. Ce que chaque écran retient vit ici, sous son nom — plus une
 // globale `window._…` par variable. Le préfixe du nom dit l'écran ; `divers` garde ce qui n'en a pas.
@@ -2796,6 +2796,9 @@ function ntTri(a,b){
 function ntRecevoir(msg){
     const nt=ETAT.notes._nt; const l=msg.ligne;
     if(msg.compteurs) nt.cpt=msg.compteurs;
+    if(msg.op==='supprime'&&msg.id){        // une notification supprimée : elle quitte toutes les listes
+        ['faire','cours','hist'].forEach(function(k){ nt[k]=(nt[k]||[]).filter(function(x){ return x.id!==msg.id; }); });
+    }
     if(l&&l.id){
         const sans=function(arr){ return (arr||[]).filter(function(x){ return x.id!==l.id; }); };
         nt.faire=sans(nt.faire); nt.cours=sans(nt.cours); nt.hist=sans(nt.hist);

@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : noyau
 # ZONE       : CN
-# VERSION CN : 0.1.0  #14ccb3
+# VERSION CN : 0.1.0  #a277d1
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : La passerelle : l'API HTTP du noyau. UNE porte pour tous les modules, présents et à venir.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=14ccb3 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=a277d1 ▼▼▼
 """La passerelle : l'API HTTP du noyau. UNE porte pour tous les modules, présents et à venir.
 
 Un module n'écrit aucune route. Il déclare des capacités, et la passerelle les rend toutes joignables par la même URL :
@@ -63,6 +63,7 @@ BOUCLES = ("127.0.0.1", "::1", "localhost")
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"       # RFC 6455 §1.3 : la constante qui entre dans la réponse de la poignée de main
 WS_PAS = 5.0                                           # secondes entre deux mesures poussées
 WS_PAR_COMPTE = 6                                      # flux ouverts en même temps par un même compte (un onglet en prend un)
+WS_EVENEMENTS = ("notification.emise", "notification.resolue", "notification.supprimee")      # ce que le flux relaie aujourd'hui
 WS_TRAME_MAX = 64 * 1024                               # le navigateur n'a rien à nous dire : une trame plus grosse est une faute, pas un message
 
 
@@ -100,6 +101,7 @@ class Passerelle:
         self.serveur = None
         self.fil = None
         self._verrou_ws, self._flux = threading.Lock(), {}          # compte -> flux WebSocket ouverts
+        self._ouverts = []                                          # les flux ouverts : {compte, acteur, file, reveil}
         self._verrou_premier, self._premier_echecs, self._premier_pause = threading.Lock(), 0, 0.0
         passerelle = self
 
@@ -129,10 +131,16 @@ class Passerelle:
         self.port = self.serveur.server_address[1]       # le port réel (0 : le système choisit)
         self.fil = threading.Thread(target=self.serveur.serve_forever, name="passerelle", daemon=True)
         self.fil.start()
+        for t in WS_EVENEMENTS:
+            self.noyau.bus.ecouter(t, self._ws_evenement, "passerelle")
         log.info("passerelle à l'écoute sur %s:%d", self.hote, self.port)
         return self.port
 
     def arreter(self) -> None:
+        try:
+            self.noyau.bus.desabonner("passerelle")
+        except Exception:
+            pass
         if self.serveur is not None:
             self.serveur.shutdown()
             self.serveur.server_close()
@@ -407,7 +415,7 @@ class Passerelle:
                 self._flux[compte] = max(0, self._flux.get(compte, 1) - 1)
 
     def _ws_servir(self, h, compte, acteur, jeton):
-        fin, ecrire = threading.Event(), threading.Lock()
+        fin, ecrire, reveil = threading.Event(), threading.Lock(), threading.Event()
 
         def envoyer(op, charge=b""):
             with ecrire:
@@ -431,27 +439,78 @@ class Passerelle:
                 if op == 0x9:
                     envoyer(0xA, charge[:125])
             fin.set()
+            reveil.set()                                      # la boucle d'envoi dort sur `reveil` : elle doit voir le départ
 
         threading.Thread(target=ecouter, name="passerelle-ws-lecture", daemon=True).start()
+        flux = {"compte": compte, "acteur": acteur, "file": [], "reveil": reveil}
+        with self._verrou_ws:
+            self._ouverts.append(flux)
+        dernieres_mesures = 0.0
         dernier_ping = time.monotonic()
         try:
             while not fin.is_set() and self.serveur is not None:
                 if not self.noyau.identite.valider(jeton).get("ok"):       # session fermée ou expirée : le flux s'arrête avec elle
                     envoyer(0x8, struct.pack(">H", 1008))
                     break
-                trame = self._ws_mesures(compte, acteur)
-                if not envoyer(0x1, json.dumps(trame, ensure_ascii=False, default=str).encode("utf-8")):
-                    break
+                with self._verrou_ws:
+                    evs, flux["file"] = flux["file"], []
+                flux["reveil"].clear()
+                for ev in evs:                                    # les notifications partent dès qu'elles arrivent
+                    for trame in self._ws_notif(compte, acteur, ev):
+                        if not envoyer(0x1, json.dumps(trame, ensure_ascii=False, default=str).encode("utf-8")):
+                            break
+                if time.monotonic() - dernieres_mesures >= WS_PAS:
+                    dernieres_mesures = time.monotonic()
+                    if not envoyer(0x1, json.dumps(self._ws_mesures(compte, acteur), ensure_ascii=False, default=str).encode("utf-8")):
+                        break
                 if time.monotonic() - dernier_ping > 25:          # tient les proxys éveillés (nginx coupe un flux muet au bout de 60 s)
                     envoyer(0x9)
                     dernier_ping = time.monotonic()
-                fin.wait(WS_PAS)
+                flux["reveil"].wait(max(0.05, WS_PAS - (time.monotonic() - dernieres_mesures)))
         finally:
             fin.set()
+            with self._verrou_ws:
+                if flux in self._ouverts:
+                    self._ouverts.remove(flux)
             try:
                 h.connection.shutdown(2)                          # réveille le fil de lecture, qui attend une trame
             except OSError:
                 pass
+
+    def _ws_evenement(self, ev: dict) -> None:
+        """Appelé par le bus, dans le fil de celui qui émet : on range l'événement dans la file de chaque flux et on le réveille, rien de plus."""
+        with self._verrou_ws:
+            for f in self._ouverts:
+                if len(f["file"]) < 200:                          # un navigateur qui ne lit plus ne gonfle pas la mémoire : il se resynchronise à la reconnexion
+                    f["file"].append(ev)
+                f["reveil"].set()
+
+    def _ws_notif(self, compte, acteur, ev) -> list:
+        """Les trames `notif` d'un événement du centre de notifications, POUR CE COMPTE : la ligne n'est rendue que si ce compte la voit (mêmes droits que la lecture
+        du centre), avec les mêmes champs que /api/notifs ; les compteurs sont les siens."""
+        ex = self.noyau.executeur
+        try:
+            nid = int((ev.get("donnees") or {}).get("id") or 0)
+            c = ex.executer("notifications.compteurs", acteur, {}, compte=compte)
+            if c.get("statut") != "faite":
+                return []
+            c = c["resultat"]
+            compteurs = {"total": c["ouvertes"], "critiques": c["critiques"], "non_vues": c["non_lues"], "a_decider": c["a_decider"]}
+            if ev["type"] == "notification.supprimee":
+                return [{"type": "notif", "op": "supprime", "id": nid, "compteurs": compteurs}]
+            r = ex.executer("notifications.lister", acteur, {"resolues": True, "limite": 100}, compte=compte)
+            ligne = next((x for x in (r.get("resultat") or {}).get("notifications", []) if x["id"] == nid), None) if r.get("statut") == "faite" else None
+            if ligne is None:                                     # ce compte ne la voit pas : rien ne part pour lui
+                return []
+            def h(t):
+                return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t)) if isinstance(t, (int, float)) else (t or "")
+            ligne = dict(ligne, ts=h(ligne["ts"]), maj=h(ligne["maj"]), resolue_le=h(ligne["resolue_le"]) if ligne.get("resolue_le") else "", vu=bool(ligne["lu"]),
+                         acquitte=bool(ligne["acquittee"]), source_nom=ligne["source"], couleur="", aller="", actions=[], rouvert=0, sonde_vue="")
+            op = "resout" if ev["type"] == "notification.resolue" else ("repete" if (ev.get("donnees") or {}).get("repetee") else "ouvre")
+            return [{"type": "notif", "op": op, "ligne": ligne, "compteurs": compteurs}]
+        except Exception:
+            log.exception("passerelle : notification du flux")
+            return []
 
     def _ws_mesures(self, compte, acteur) -> dict:
         """Les mesures de la machine si ce compte a le droit de les lire (mêmes droits que GET /api/metrics), sinon un battement."""
