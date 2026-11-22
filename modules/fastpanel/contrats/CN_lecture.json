@@ -25,7 +25,16 @@
      "ftp",
      "mail",
      "dns",
-     "services"
+     "services",
+     "backends",
+     "jetons_api",
+     "notifications_panneau",
+     "courrier_sortant",
+     "limites",
+     "comptes_avances",
+     "alias_mail",
+     "taches",
+     "journal_panneau"
     ]
    },
    "schema": {

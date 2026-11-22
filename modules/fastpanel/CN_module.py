@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : fastpanel
 # ZONE       : CN
-# VERSION CN : 0.3.2  #46fd06
+# VERSION CN : 0.4.0  #a09259
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Le pont FastPanel.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.3.2 empreinte=46fd06 ▼▼▼
+# ▼▼▼ BORNE CN version=0.4.0 empreinte=a09259 ▼▼▼
 """Le pont FastPanel.
 
 Deux voies, chacune pour ce qu'elle fait de mieux :
@@ -462,6 +462,64 @@ def lire_services():
     """Un service par identifiant : le panneau décrit exim sous deux clés (name et service). La mise en forme est un POINT D'ÉVOLUTION (points/EC_lecture.py, opération « services »)."""
     return _point("lecture", {"phase": "forme", "op": "services", "schema": {}, "options": {}, "jeux": [appeler("GET", "/api/services")]})["valeur"]
 
+
+def _horloge():
+    return datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def lire_backends():
+    """Les backends des sites (PHP, reverse proxy, Node.js/PM2, services systemd) : emplacement, application, commande (sans mot de passe), NOMS des variables d'environnement, cibles."""
+    _exiger("website_backends", "frontend_id")
+    return _lecture("backends", ("website_backends", "site_upstream_target", "site"))
+
+
+def lire_jetons_api():
+    """Les jetons d'API du panneau : qui, quelle portée, quelle restriction d'adresse, quelle échéance. Jamais le jeton ni son empreinte."""
+    _exiger("api_tokens", "name")
+    return _lecture("jetons_api", ("api_tokens", "panel_account"), maintenant=_horloge())
+
+
+def lire_notifications_panneau():
+    """Les canaux de notification du panneau (Telegram, Slack…) et leurs déclencheurs. On dit si le jeton et le webhook sont renseignés, jamais leur valeur."""
+    _exiger("channels", "name")
+    return _lecture("notifications_panneau", ("channels", "channel_triggers"))
+
+
+def lire_courrier_sortant(jours=7):
+    """Les statistiques du courrier sortant sur une fenêtre (1 à 90 jours) : volume, livrés, échecs, expéditeurs les plus actifs, erreurs les plus fréquentes, score de spam."""
+    _exiger("outbound_message", "ts")
+    _exiger("outbound_rcpt_final", "final_status")
+    return _lecture("courrier_sortant", ("outbound_message", "outbound_rcpt_final"), jours=jours, maintenant=_horloge())
+
+
+def lire_limites():
+    """Les limites par compte (utilisateurs, sites, bases, zones DNS, domaines mail, FTP, SFTP), les modèles de limites et le débit limité des sites."""
+    _exiger("limits", "owner_id")
+    return _lecture("limites", ("limits", "limits_template", "panel_account", "site_settings", "site"))
+
+
+def lire_comptes_avances():
+    """Les comptes avancés du panneau (accès délégués à un site) et leurs droits. Jamais le mot de passe, son hachage, son sel ni le jeton de récupération."""
+    _exiger("advanced_user", "email")
+    return _lecture("comptes_avances", ("advanced_user", "advanced_user_permissions", "site"))
+
+
+def lire_alias_mail():
+    """Les alias et les redirections des boîtes mail."""
+    _exiger("aliases", "box_id")
+    return _lecture("alias_mail", ("aliases", "redirect", "mailboxes"))
+
+
+def lire_taches():
+    """Les tâches planifiées (cron) du panneau : planification, compte, site, commande (mots de passe masqués)."""
+    _exiger("task", "command")
+    return _lecture("taches", ("task", "panel_account", "site"))
+
+
+def lire_journal_panneau(limite=100):
+    """Les dernières opérations du panneau (création de site, de base, renouvellement de certificat…), les plus récentes d'abord."""
+    _exiger("queue_event", "id")
+    return _lecture("journal_panneau", ("queue_event",), limite=limite)
 
 
 def _proprietaires_sites():
@@ -1303,13 +1361,42 @@ def brancher(ctx):
     def defaire_restauration(c, res):
         raise ValueError("aucun retour : la restauration a remplacé les fichiers et bases du compte « %s » par ceux de la copie %s" % (res.get("compte"), res.get("copie")))
 
+    # ---- les lectures étendues (backends, jetons, notifications, courrier sortant, limites, comptes avancés, alias, tâches, journal)
+    def backends(c):
+        return en_valeur(lire_backends)
+
+    def jetons_api(c):
+        return en_valeur(lire_jetons_api)
+
+    def notifications_panneau(c):
+        return en_valeur(lire_notifications_panneau)
+
+    def courrier_sortant(c, jours=7):
+        return en_valeur(lire_courrier_sortant, jours)
+
+    def limites(c):
+        return en_valeur(lire_limites)
+
+    def comptes_avances(c):
+        return en_valeur(lire_comptes_avances)
+
+    def alias_mail(c):
+        return en_valeur(lire_alias_mail)
+
+    def taches(c):
+        return en_valeur(lire_taches)
+
+    def journal_panneau(c, limite=100):
+        return en_valeur(lire_journal_panneau, limite)
+
     # ---- les routes, pour Panel Detect : la capacité de ce module qui sert chaque fonction de l'hébergement (modules/paneldetect)
     ROUTES = {"sites": "sites", "php": "php", "bases": "bases", "base_creer": "base_creer", "base_supprimer": "base_supprimer", "courrier": "mail", "ftp": "ftp",
               "comptes": "utilisateurs", "comptes_cles": "utilisateur_cles", "avatar": "avatar", "certificats": "certificats", "ssl_renouveler": "ssl_renouveler",
               "zones": "dns", "dns_enregistrer": "dns_enregistrer", "copies": "sauvegardes", "plans": "plans", "copie_restaurer": "copie_restaurer",
               "analyses": "scans_cibles", "parefeu": "parefeu", "services": "services", "audit": "audit",
               "copies_du_plan": "copies_du_plan", "parefeu_regle_poser": "parefeu_regle_poser", "parefeu_regle_retirer": "parefeu_regle_retirer",
-              "parefeu_politique": "parefeu_politique", "parefeu_trancher": "parefeu_trancher", "adresse": "adresse"}
+              "parefeu_politique": "parefeu_politique", "parefeu_trancher": "parefeu_trancher", "adresse": "adresse",
+              "backends": "backends", "jetons_api": "jetons_api", "notifications_panneau": "notifications_panneau", "courrier_sortant": "courrier_sortant", "limites": "limites", "comptes_avances": "comptes_avances", "alias_mail": "alias_mail", "taches": "taches", "journal_panneau": "journal_panneau"}
 
     def adresse(c):
         """L'adresse web du panneau, telle que l'administrateur l'a réglée ('' s'il ne l'a pas fait : on ne devine pas une adresse que le navigateur ne pourrait pas joindre).
@@ -1331,7 +1418,8 @@ def brancher(ctx):
     c.detecteur("php_fin_support", det_php)
     for cid, f in (("sante", sante), ("resume", resume), ("utilisateurs", utilisateurs), ("sites", sites), ("bases", bases), ("ftp", ftp), ("mail", mail), ("dns", dns),
                    ("sauvegardes", sauvegardes), ("plans", plans), ("stockages", stockages), ("services", services), ("certificats", certificats),
-                   ("ssl_sonder", ssl_sonder), ("utilisateur_cles", utilisateur_cles), ("scans_cibles", scans_cibles), ("copies_du_plan", copies_du_plan), ("php", php), ("audit", audit), ("parefeu", parefeu), ("avatar", avatar), ("adresse", adresse), ("routes", routes)):
+                   ("ssl_sonder", ssl_sonder), ("utilisateur_cles", utilisateur_cles), ("scans_cibles", scans_cibles), ("copies_du_plan", copies_du_plan), ("php", php), ("audit", audit), ("parefeu", parefeu), ("avatar", avatar), ("adresse", adresse), ("routes", routes),
+                   ("backends", backends), ("jetons_api", jetons_api), ("notifications_panneau", notifications_panneau), ("courrier_sortant", courrier_sortant), ("limites", limites), ("comptes_avances", comptes_avances), ("alias_mail", alias_mail), ("taches", taches), ("journal_panneau", journal_panneau)):
         c.implementer(cid, f)
     c.implementer("service_relancer", relancer, prouver_service, defaire_service, simuler=lambda x, service="", action="restart", **_: "ferait « %s » sur le service %s" % (action, service))
     c.implementer("service_arreter", arreter, prouver_service, defaire_service, simuler=lambda x, service="", **_: "arrêterait le service %s (il serait relancé au retour arrière)" % service)

@@ -4893,6 +4893,7078 @@
      }
     ]
    }
+  },
+  {
+   "cas": "plan : backends complets",
+   "entree": {
+    "phase": "plan",
+    "op": "backends",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "website_backends": [
+      "id",
+      "frontend_id",
+      "main",
+      "service_name",
+      "location",
+      "addr",
+      "port",
+      "proto",
+      "type",
+      "handler",
+      "handler_version",
+      "app_type",
+      "process_type",
+      "app_file",
+      "exec_start",
+      "work_dir",
+      "environment"
+     ],
+     "site_upstream_target": [
+      "id",
+      "backend_id",
+      "type",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(s.domain,''), COALESCE(b.\"location\",''), COALESCE(b.\"type\",''), COALESCE(b.\"handler\",''), COALESCE(b.\"handler_version\",''), COALESCE(b.\"app_type\",''), COALESCE(b.\"process_type\",''), COALESCE(b.\"app_file\",''), COALESCE(b.\"exec_start\",''), COALESCE(b.\"work_dir\",''), COALESCE(b.\"addr\",''), COALESCE(b.\"port\",0), COALESCE(b.\"proto\",''), COALESCE(b.\"service_name\",''), COALESCE(b.\"main\",0), COALESCE(b.\"environment\",''), b.id FROM website_backends b LEFT JOIN site s ON b.frontend_id = s.id ORDER BY 1, b.id",
+     "SELECT backend_id, COALESCE(site_upstream_target.\"type\",''), address FROM site_upstream_target ORDER BY backend_id, id"
+    ]
+   }
+  },
+  {
+   "cas": "forme : backends complets",
+   "entree": {
+    "phase": "forme",
+    "op": "backends",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "website_backends": [
+      "id",
+      "frontend_id",
+      "main",
+      "service_name",
+      "location",
+      "addr",
+      "port",
+      "proto",
+      "type",
+      "handler",
+      "handler_version",
+      "app_type",
+      "process_type",
+      "app_file",
+      "exec_start",
+      "work_dir",
+      "environment"
+     ],
+     "site_upstream_target": [
+      "id",
+      "backend_id",
+      "type",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "node.exemple.fr",
+       "/",
+       "reverse_proxy",
+       "node",
+       "20",
+       "express",
+       "pm2",
+       "server.js",
+       "node server.js --password=hunter2",
+       "/var/www/bob/app",
+       "127.0.0.1",
+       3000,
+       "http",
+       "app-node",
+       1,
+       "{\"PORT\":\"3000\",\"DB_PASSWORD\":\"s3cr3t\"}",
+       2
+      ],
+      [
+       "node.exemple.fr",
+       "/y",
+       "custom",
+       "mpm_itk",
+       "74",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       0,
+       "",
+       "",
+       0,
+       "",
+       5
+      ],
+      [
+       "ok.exemple.fr",
+       "/",
+       "php",
+       "php_fpm",
+       "83",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "127.0.0.1",
+       0,
+       "",
+       "",
+       1,
+       "",
+       1
+      ],
+      [
+       "ok.exemple.fr",
+       "/x",
+       "static",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "npm start",
+       "",
+       "",
+       0,
+       "",
+       "",
+       0,
+       "K1=v1;K2=v2\\nK3=v3",
+       4
+      ],
+      [
+       "proxy.exemple.fr",
+       "/api",
+       "reverse_proxy",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "10.0.0.5",
+       8080,
+       "http",
+       "",
+       0,
+       "[{\"name\":\"A\",\"value\":\"1\"},\"B=2\"]",
+       3
+      ],
+      [
+       "proxy.exemple.fr",
+       "/z",
+       "custom",
+       "ruby",
+       "3",
+       "",
+       "systemd",
+       "",
+       "yarn run prod",
+       "",
+       "",
+       0,
+       "",
+       "",
+       0,
+       "",
+       6
+      ]
+     ],
+     [
+      [
+       2,
+       "http",
+       "127.0.0.1:3000"
+      ],
+      [
+       2,
+       "http",
+       "127.0.0.1:3001"
+      ],
+      [
+       3,
+       "",
+       "10.0.0.5:8080"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 2,
+      "site": "node.exemple.fr",
+      "emplacement": "/",
+      "type": "reverse_proxy",
+      "famille": "node",
+      "gestionnaire": "node",
+      "version": "20",
+      "application": "express",
+      "processus": "pm2",
+      "fichier": "server.js",
+      "commande": "node server.js --password=***",
+      "dossier": "/var/www/bob/app",
+      "adresse": "127.0.0.1:3000",
+      "protocole": "http",
+      "service": "app-node",
+      "principal": true,
+      "variables": [
+       "DB_PASSWORD",
+       "PORT"
+      ],
+      "cibles": [
+       {
+        "type": "http",
+        "adresse": "127.0.0.1:3000"
+       },
+       {
+        "type": "http",
+        "adresse": "127.0.0.1:3001"
+       }
+      ]
+     },
+     {
+      "id": 5,
+      "site": "node.exemple.fr",
+      "emplacement": "/y",
+      "type": "custom",
+      "famille": "php",
+      "gestionnaire": "mpm_itk",
+      "version": "7.4",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": false,
+      "variables": [],
+      "cibles": []
+     },
+     {
+      "id": 1,
+      "site": "ok.exemple.fr",
+      "emplacement": "/",
+      "type": "php",
+      "famille": "php",
+      "gestionnaire": "php_fpm",
+      "version": "8.3",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "127.0.0.1",
+      "protocole": "",
+      "service": "",
+      "principal": true,
+      "variables": [],
+      "cibles": []
+     },
+     {
+      "id": 4,
+      "site": "ok.exemple.fr",
+      "emplacement": "/x",
+      "type": "static",
+      "famille": "node",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "npm start",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": false,
+      "variables": [
+       "K1",
+       "K2"
+      ],
+      "cibles": []
+     },
+     {
+      "id": 3,
+      "site": "proxy.exemple.fr",
+      "emplacement": "/api",
+      "type": "reverse_proxy",
+      "famille": "proxy",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "10.0.0.5:8080",
+      "protocole": "http",
+      "service": "",
+      "principal": false,
+      "variables": [
+       "A",
+       "B"
+      ],
+      "cibles": [
+       {
+        "type": "",
+        "adresse": "10.0.0.5:8080"
+       }
+      ]
+     },
+     {
+      "id": 6,
+      "site": "proxy.exemple.fr",
+      "emplacement": "/z",
+      "type": "custom",
+      "famille": "node",
+      "gestionnaire": "ruby",
+      "version": "3",
+      "application": "",
+      "processus": "systemd",
+      "fichier": "",
+      "commande": "yarn run prod",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": false,
+      "variables": [],
+      "cibles": []
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : backends sans cibles ni site",
+   "entree": {
+    "phase": "plan",
+    "op": "backends",
+    "schema": {
+     "website_backends": [
+      "id",
+      "frontend_id",
+      "main",
+      "service_name",
+      "location",
+      "addr",
+      "port",
+      "proto",
+      "type",
+      "handler",
+      "handler_version",
+      "app_type",
+      "process_type",
+      "app_file",
+      "exec_start",
+      "work_dir",
+      "environment"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT '', COALESCE(b.\"location\",''), COALESCE(b.\"type\",''), COALESCE(b.\"handler\",''), COALESCE(b.\"handler_version\",''), COALESCE(b.\"app_type\",''), COALESCE(b.\"process_type\",''), COALESCE(b.\"app_file\",''), COALESCE(b.\"exec_start\",''), COALESCE(b.\"work_dir\",''), COALESCE(b.\"addr\",''), COALESCE(b.\"port\",0), COALESCE(b.\"proto\",''), COALESCE(b.\"service_name\",''), COALESCE(b.\"main\",0), COALESCE(b.\"environment\",''), b.id FROM website_backends b  ORDER BY 1, b.id",
+     null
+    ]
+   }
+  },
+  {
+   "cas": "forme : backends sans cibles ni site",
+   "entree": {
+    "phase": "forme",
+    "op": "backends",
+    "schema": {
+     "website_backends": [
+      "id",
+      "frontend_id",
+      "main",
+      "service_name",
+      "location",
+      "addr",
+      "port",
+      "proto",
+      "type",
+      "handler",
+      "handler_version",
+      "app_type",
+      "process_type",
+      "app_file",
+      "exec_start",
+      "work_dir",
+      "environment"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "",
+       "/",
+       "php",
+       "php_fpm",
+       "83",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "127.0.0.1",
+       0,
+       "",
+       "",
+       1,
+       "",
+       1
+      ],
+      [
+       "",
+       "/",
+       "reverse_proxy",
+       "node",
+       "20",
+       "express",
+       "pm2",
+       "server.js",
+       "node server.js --password=hunter2",
+       "/var/www/bob/app",
+       "127.0.0.1",
+       3000,
+       "http",
+       "app-node",
+       1,
+       "{\"PORT\":\"3000\",\"DB_PASSWORD\":\"s3cr3t\"}",
+       2
+      ],
+      [
+       "",
+       "/api",
+       "reverse_proxy",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "10.0.0.5",
+       8080,
+       "http",
+       "",
+       0,
+       "[{\"name\":\"A\",\"value\":\"1\"},\"B=2\"]",
+       3
+      ],
+      [
+       "",
+       "/x",
+       "static",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "npm start",
+       "",
+       "",
+       0,
+       "",
+       "",
+       0,
+       "K1=v1;K2=v2\\nK3=v3",
+       4
+      ],
+      [
+       "",
+       "/y",
+       "custom",
+       "mpm_itk",
+       "74",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       0,
+       "",
+       "",
+       0,
+       "",
+       5
+      ],
+      [
+       "",
+       "/z",
+       "custom",
+       "ruby",
+       "3",
+       "",
+       "systemd",
+       "",
+       "yarn run prod",
+       "",
+       "",
+       0,
+       "",
+       "",
+       0,
+       "",
+       6
+      ]
+     ],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "site": "",
+      "emplacement": "/",
+      "type": "php",
+      "famille": "php",
+      "gestionnaire": "php_fpm",
+      "version": "8.3",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "127.0.0.1",
+      "protocole": "",
+      "service": "",
+      "principal": true,
+      "variables": [],
+      "cibles": []
+     },
+     {
+      "id": 2,
+      "site": "",
+      "emplacement": "/",
+      "type": "reverse_proxy",
+      "famille": "node",
+      "gestionnaire": "node",
+      "version": "20",
+      "application": "express",
+      "processus": "pm2",
+      "fichier": "server.js",
+      "commande": "node server.js --password=***",
+      "dossier": "/var/www/bob/app",
+      "adresse": "127.0.0.1:3000",
+      "protocole": "http",
+      "service": "app-node",
+      "principal": true,
+      "variables": [
+       "DB_PASSWORD",
+       "PORT"
+      ],
+      "cibles": []
+     },
+     {
+      "id": 3,
+      "site": "",
+      "emplacement": "/api",
+      "type": "reverse_proxy",
+      "famille": "proxy",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "10.0.0.5:8080",
+      "protocole": "http",
+      "service": "",
+      "principal": false,
+      "variables": [
+       "A",
+       "B"
+      ],
+      "cibles": []
+     },
+     {
+      "id": 4,
+      "site": "",
+      "emplacement": "/x",
+      "type": "static",
+      "famille": "node",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "npm start",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": false,
+      "variables": [
+       "K1",
+       "K2"
+      ],
+      "cibles": []
+     },
+     {
+      "id": 5,
+      "site": "",
+      "emplacement": "/y",
+      "type": "custom",
+      "famille": "php",
+      "gestionnaire": "mpm_itk",
+      "version": "7.4",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": false,
+      "variables": [],
+      "cibles": []
+     },
+     {
+      "id": 6,
+      "site": "",
+      "emplacement": "/z",
+      "type": "custom",
+      "famille": "node",
+      "gestionnaire": "ruby",
+      "version": "3",
+      "application": "",
+      "processus": "systemd",
+      "fichier": "",
+      "commande": "yarn run prod",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": false,
+      "variables": [],
+      "cibles": []
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : backends absents",
+   "entree": {
+    "phase": "plan",
+    "op": "backends",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « website_backends » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : jetons complets",
+   "entree": {
+    "phase": "plan",
+    "op": "jetons_api",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "api_tokens": [
+      "id",
+      "name",
+      "user_id",
+      "hash",
+      "scopes",
+      "constraint",
+      "expire_at"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(a.\"id\",0), COALESCE(a.\"name\",''), COALESCE(p.username,''), COALESCE(a.\"scopes\",''), COALESCE(a.\"constraint\",''), COALESCE(a.\"expire_at\",'') FROM api_tokens a LEFT JOIN panel_account p ON a.user_id = p.id ORDER BY a.id"
+    ]
+   }
+  },
+  {
+   "cas": "forme : jetons complets",
+   "entree": {
+    "phase": "forme",
+    "op": "jetons_api",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "api_tokens": [
+      "id",
+      "name",
+      "user_id",
+      "hash",
+      "scopes",
+      "constraint",
+      "expire_at"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       1,
+       "ci",
+       "alice",
+       "all",
+       "10.0.0.0/8",
+       "2026-12-01 00:00:00"
+      ],
+      [
+       2,
+       "vieux",
+       "bob",
+       "read",
+       "",
+       "2026-01-01 00:00:00"
+      ],
+      [
+       3,
+       "sans",
+       "alice",
+       "all",
+       "",
+       ""
+      ],
+      [
+       4,
+       "orphelin",
+       "",
+       "",
+       "",
+       "pas une date"
+      ],
+      [
+       5,
+       "demain",
+       "alice",
+       "all",
+       "",
+       "2026-11-23 08:00:00"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "nom": "ci",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "10.0.0.0/8",
+      "expire": "2026-12-01 00:00:00",
+      "etat": "valide",
+      "jours": 9
+     },
+     {
+      "id": 2,
+      "nom": "vieux",
+      "compte": "bob",
+      "portee": "read",
+      "restriction": "",
+      "expire": "2026-01-01 00:00:00",
+      "etat": "expire",
+      "jours": -325
+     },
+     {
+      "id": 3,
+      "nom": "sans",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "",
+      "expire": "",
+      "etat": "sans_echeance",
+      "jours": null
+     },
+     {
+      "id": 4,
+      "nom": "orphelin",
+      "compte": "",
+      "portee": "",
+      "restriction": "",
+      "expire": "pas une date",
+      "etat": "inconnu",
+      "jours": null
+     },
+     {
+      "id": 5,
+      "nom": "demain",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "",
+      "expire": "2026-11-23 08:00:00",
+      "etat": "valide",
+      "jours": 1
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : jetons sans instant",
+   "entree": {
+    "phase": "plan",
+    "op": "jetons_api",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "api_tokens": [
+      "id",
+      "name",
+      "user_id",
+      "hash",
+      "scopes",
+      "constraint",
+      "expire_at"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(a.\"id\",0), COALESCE(a.\"name\",''), COALESCE(p.username,''), COALESCE(a.\"scopes\",''), COALESCE(a.\"constraint\",''), COALESCE(a.\"expire_at\",'') FROM api_tokens a LEFT JOIN panel_account p ON a.user_id = p.id ORDER BY a.id"
+    ]
+   }
+  },
+  {
+   "cas": "forme : jetons sans instant",
+   "entree": {
+    "phase": "forme",
+    "op": "jetons_api",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "api_tokens": [
+      "id",
+      "name",
+      "user_id",
+      "hash",
+      "scopes",
+      "constraint",
+      "expire_at"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "ci",
+       "alice",
+       "all",
+       "10.0.0.0/8",
+       "2026-12-01 00:00:00"
+      ],
+      [
+       2,
+       "vieux",
+       "bob",
+       "read",
+       "",
+       "2026-01-01 00:00:00"
+      ],
+      [
+       3,
+       "sans",
+       "alice",
+       "all",
+       "",
+       ""
+      ],
+      [
+       4,
+       "orphelin",
+       "",
+       "",
+       "",
+       "pas une date"
+      ],
+      [
+       5,
+       "demain",
+       "alice",
+       "all",
+       "",
+       "2026-11-23 08:00:00"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "nom": "ci",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "10.0.0.0/8",
+      "expire": "2026-12-01 00:00:00",
+      "etat": "inconnu",
+      "jours": null
+     },
+     {
+      "id": 2,
+      "nom": "vieux",
+      "compte": "bob",
+      "portee": "read",
+      "restriction": "",
+      "expire": "2026-01-01 00:00:00",
+      "etat": "inconnu",
+      "jours": null
+     },
+     {
+      "id": 3,
+      "nom": "sans",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "",
+      "expire": "",
+      "etat": "sans_echeance",
+      "jours": null
+     },
+     {
+      "id": 4,
+      "nom": "orphelin",
+      "compte": "",
+      "portee": "",
+      "restriction": "",
+      "expire": "pas une date",
+      "etat": "inconnu",
+      "jours": null
+     },
+     {
+      "id": 5,
+      "nom": "demain",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "",
+      "expire": "2026-11-23 08:00:00",
+      "etat": "inconnu",
+      "jours": null
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : jetons sans compte",
+   "entree": {
+    "phase": "plan",
+    "op": "jetons_api",
+    "schema": {
+     "api_tokens": [
+      "id",
+      "name",
+      "user_id",
+      "hash",
+      "scopes",
+      "constraint",
+      "expire_at"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(a.\"id\",0), COALESCE(a.\"name\",''), '', COALESCE(a.\"scopes\",''), COALESCE(a.\"constraint\",''), COALESCE(a.\"expire_at\",'') FROM api_tokens a  ORDER BY a.id"
+    ]
+   }
+  },
+  {
+   "cas": "forme : jetons sans compte",
+   "entree": {
+    "phase": "forme",
+    "op": "jetons_api",
+    "schema": {
+     "api_tokens": [
+      "id",
+      "name",
+      "user_id",
+      "hash",
+      "scopes",
+      "constraint",
+      "expire_at"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       1,
+       "ci",
+       "",
+       "all",
+       "10.0.0.0/8",
+       "2026-12-01 00:00:00"
+      ],
+      [
+       2,
+       "vieux",
+       "",
+       "read",
+       "",
+       "2026-01-01 00:00:00"
+      ],
+      [
+       3,
+       "sans",
+       "",
+       "all",
+       "",
+       ""
+      ],
+      [
+       4,
+       "orphelin",
+       "",
+       "",
+       "",
+       "pas une date"
+      ],
+      [
+       5,
+       "demain",
+       "",
+       "all",
+       "",
+       "2026-11-23 08:00:00"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "nom": "ci",
+      "compte": "",
+      "portee": "all",
+      "restriction": "10.0.0.0/8",
+      "expire": "2026-12-01 00:00:00",
+      "etat": "valide",
+      "jours": 9
+     },
+     {
+      "id": 2,
+      "nom": "vieux",
+      "compte": "",
+      "portee": "read",
+      "restriction": "",
+      "expire": "2026-01-01 00:00:00",
+      "etat": "expire",
+      "jours": -325
+     },
+     {
+      "id": 3,
+      "nom": "sans",
+      "compte": "",
+      "portee": "all",
+      "restriction": "",
+      "expire": "",
+      "etat": "sans_echeance",
+      "jours": null
+     },
+     {
+      "id": 4,
+      "nom": "orphelin",
+      "compte": "",
+      "portee": "",
+      "restriction": "",
+      "expire": "pas une date",
+      "etat": "inconnu",
+      "jours": null
+     },
+     {
+      "id": 5,
+      "nom": "demain",
+      "compte": "",
+      "portee": "all",
+      "restriction": "",
+      "expire": "2026-11-23 08:00:00",
+      "etat": "valide",
+      "jours": 1
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : jetons absents",
+   "entree": {
+    "phase": "plan",
+    "op": "jetons_api",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « api_tokens » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : notifications complètes",
+   "entree": {
+    "phase": "plan",
+    "op": "notifications_panneau",
+    "schema": {
+     "channels": [
+      "id",
+      "name",
+      "enabled",
+      "type",
+      "webhook_url",
+      "token",
+      "chat_id",
+      "bot_name",
+      "notify_problem_interval",
+      "problem_period_minutes",
+      "notify_on_recovery"
+     ],
+     "channel_triggers": [
+      "id",
+      "type",
+      "target",
+      "notification_enabled",
+      "threshold",
+      "channel_id",
+      "problem_active",
+      "last_notification_sent_at"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(k.\"id\",0), COALESCE(k.\"name\",''), COALESCE(k.\"enabled\",0), COALESCE(k.\"type\",''), COALESCE(k.\"bot_name\",''), COALESCE(k.\"notify_problem_interval\",''), COALESCE(k.\"problem_period_minutes\",0), COALESCE(k.\"notify_on_recovery\",0), CASE WHEN COALESCE(k.\"webhook_url\",'') <> '' THEN 1 ELSE 0 END, CASE WHEN COALESCE(k.\"token\",'') <> '' THEN 1 ELSE 0 END, CASE WHEN COALESCE(k.\"chat_id\",'') <> '' THEN 1 ELSE 0 END FROM channels k ORDER BY k.id",
+     "SELECT COALESCE(d.\"id\",0), COALESCE(d.\"type\",''), COALESCE(d.\"target\",''), COALESCE(d.\"notification_enabled\",0), COALESCE(d.\"threshold\",0), COALESCE(d.\"channel_id\",0), COALESCE(d.\"problem_active\",0), COALESCE(d.\"last_notification_sent_at\",'') FROM channel_triggers d ORDER BY d.id"
+    ]
+   }
+  },
+  {
+   "cas": "forme : notifications complètes",
+   "entree": {
+    "phase": "forme",
+    "op": "notifications_panneau",
+    "schema": {
+     "channels": [
+      "id",
+      "name",
+      "enabled",
+      "type",
+      "webhook_url",
+      "token",
+      "chat_id",
+      "bot_name",
+      "notify_problem_interval",
+      "problem_period_minutes",
+      "notify_on_recovery"
+     ],
+     "channel_triggers": [
+      "id",
+      "type",
+      "target",
+      "notification_enabled",
+      "threshold",
+      "channel_id",
+      "problem_active",
+      "last_notification_sent_at"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "Telegram",
+       1,
+       "telegram",
+       "mon_bot",
+       "1h",
+       10,
+       1,
+       0,
+       1,
+       1
+      ],
+      [
+       2,
+       "Slack",
+       0,
+       "slack",
+       "",
+       "",
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       3,
+       "Vide",
+       1,
+       "",
+       "",
+       "",
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       "disk",
+       "/",
+       1,
+       90,
+       1,
+       0,
+       "2026-11-10 10:00:00"
+      ],
+      [
+       2,
+       "cpu",
+       "",
+       0,
+       0,
+       2,
+       1,
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "canaux": [
+      {
+       "id": 1,
+       "nom": "Telegram",
+       "actif": true,
+       "type": "telegram",
+       "robot": "mon_bot",
+       "intervalle": "1h",
+       "periode_min": 10,
+       "au_retour": true,
+       "configure": {
+        "webhook": false,
+        "jeton": true,
+        "conversation": true
+       }
+      },
+      {
+       "id": 2,
+       "nom": "Slack",
+       "actif": false,
+       "type": "slack",
+       "robot": "",
+       "intervalle": "",
+       "periode_min": 0,
+       "au_retour": false,
+       "configure": {
+        "webhook": true,
+        "jeton": false,
+        "conversation": false
+       }
+      },
+      {
+       "id": 3,
+       "nom": "Vide",
+       "actif": true,
+       "type": "",
+       "robot": "",
+       "intervalle": "",
+       "periode_min": 0,
+       "au_retour": false,
+       "configure": {
+        "webhook": false,
+        "jeton": false,
+        "conversation": false
+       }
+      }
+     ],
+     "declencheurs": [
+      {
+       "id": 1,
+       "type": "disk",
+       "cible": "/",
+       "actif": true,
+       "seuil": 90,
+       "canal": 1,
+       "en_probleme": false,
+       "dernier_envoi": "2026-11-10 10:00:00"
+      },
+      {
+       "id": 2,
+       "type": "cpu",
+       "cible": "",
+       "actif": false,
+       "seuil": 0,
+       "canal": 2,
+       "en_probleme": true,
+       "dernier_envoi": ""
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : notifications sans déclencheurs",
+   "entree": {
+    "phase": "plan",
+    "op": "notifications_panneau",
+    "schema": {
+     "channels": [
+      "id",
+      "name",
+      "enabled",
+      "type",
+      "webhook_url",
+      "token",
+      "chat_id",
+      "bot_name",
+      "notify_problem_interval",
+      "problem_period_minutes",
+      "notify_on_recovery"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(k.\"id\",0), COALESCE(k.\"name\",''), COALESCE(k.\"enabled\",0), COALESCE(k.\"type\",''), COALESCE(k.\"bot_name\",''), COALESCE(k.\"notify_problem_interval\",''), COALESCE(k.\"problem_period_minutes\",0), COALESCE(k.\"notify_on_recovery\",0), CASE WHEN COALESCE(k.\"webhook_url\",'') <> '' THEN 1 ELSE 0 END, CASE WHEN COALESCE(k.\"token\",'') <> '' THEN 1 ELSE 0 END, CASE WHEN COALESCE(k.\"chat_id\",'') <> '' THEN 1 ELSE 0 END FROM channels k ORDER BY k.id",
+     null
+    ]
+   }
+  },
+  {
+   "cas": "forme : notifications sans déclencheurs",
+   "entree": {
+    "phase": "forme",
+    "op": "notifications_panneau",
+    "schema": {
+     "channels": [
+      "id",
+      "name",
+      "enabled",
+      "type",
+      "webhook_url",
+      "token",
+      "chat_id",
+      "bot_name",
+      "notify_problem_interval",
+      "problem_period_minutes",
+      "notify_on_recovery"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "Telegram",
+       1,
+       "telegram",
+       "mon_bot",
+       "1h",
+       10,
+       1,
+       0,
+       1,
+       1
+      ],
+      [
+       2,
+       "Slack",
+       0,
+       "slack",
+       "",
+       "",
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       3,
+       "Vide",
+       1,
+       "",
+       "",
+       "",
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "canaux": [
+      {
+       "id": 1,
+       "nom": "Telegram",
+       "actif": true,
+       "type": "telegram",
+       "robot": "mon_bot",
+       "intervalle": "1h",
+       "periode_min": 10,
+       "au_retour": true,
+       "configure": {
+        "webhook": false,
+        "jeton": true,
+        "conversation": true
+       }
+      },
+      {
+       "id": 2,
+       "nom": "Slack",
+       "actif": false,
+       "type": "slack",
+       "robot": "",
+       "intervalle": "",
+       "periode_min": 0,
+       "au_retour": false,
+       "configure": {
+        "webhook": true,
+        "jeton": false,
+        "conversation": false
+       }
+      },
+      {
+       "id": 3,
+       "nom": "Vide",
+       "actif": true,
+       "type": "",
+       "robot": "",
+       "intervalle": "",
+       "periode_min": 0,
+       "au_retour": false,
+       "configure": {
+        "webhook": false,
+        "jeton": false,
+        "conversation": false
+       }
+      }
+     ],
+     "declencheurs": []
+    }
+   }
+  },
+  {
+   "cas": "plan : notifications absentes",
+   "entree": {
+    "phase": "plan",
+    "op": "notifications_panneau",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « channels » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : courrier sur 7 jours",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 7,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "forme : courrier sur 7 jours",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 7,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       3,
+       3670016,
+       2,
+       3.0833333333333335,
+       7.5
+      ]
+     ],
+     [
+      [
+       "bounced",
+       2
+      ],
+      [
+       "DELIVERED",
+       1
+      ],
+      [
+       "deferred",
+       1
+      ],
+      [
+       "delivered",
+       1
+      ],
+      [
+       "sent",
+       1
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       2,
+       3145728
+      ],
+      [
+       "autre.fr",
+       1,
+       524288
+      ]
+     ],
+     [
+      [
+       "free.fr",
+       "550",
+       2
+      ],
+      [
+       "o.fr",
+       "421",
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 7,
+     "depuis": "2026-11-15 12:00:00",
+     "messages": 3,
+     "mo": 3.5,
+     "domaines": 2,
+     "spam_moyen": 3.08,
+     "spam_max": 7.5,
+     "statuts": {
+      "bounced": 2,
+      "DELIVERED": 1,
+      "deferred": 1,
+      "delivered": 1,
+      "sent": 1
+     },
+     "livres": 3,
+     "echecs": 3,
+     "expediteurs": [
+      {
+       "domaine": "exemple.fr",
+       "messages": 2,
+       "mo": 3.0
+      },
+      {
+       "domaine": "autre.fr",
+       "messages": 1,
+       "mo": 0.5
+      }
+     ],
+     "erreurs": [
+      {
+       "domaine": "free.fr",
+       "code": "550",
+       "nombre": 2
+      },
+      {
+       "domaine": "o.fr",
+       "code": "421",
+       "nombre": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : courrier sur 1 jours",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 1,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-21 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-21 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-21 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-21 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "forme : courrier sur 1 jours",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 1,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       "sent",
+       1
+      ]
+     ],
+     [],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 1,
+     "depuis": "2026-11-21 12:00:00",
+     "messages": 0,
+     "mo": 0.0,
+     "domaines": 0,
+     "spam_moyen": 0.0,
+     "spam_max": 0.0,
+     "statuts": {
+      "sent": 1
+     },
+     "livres": 1,
+     "echecs": 0,
+     "expediteurs": [],
+     "erreurs": []
+    }
+   }
+  },
+  {
+   "cas": "plan : courrier sur 3 jours",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 3,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-19 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-19 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-19 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-19 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "forme : courrier sur 3 jours",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 3,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       3,
+       3670016,
+       2,
+       3.0833333333333335,
+       7.5
+      ]
+     ],
+     [
+      [
+       "bounced",
+       2
+      ],
+      [
+       "DELIVERED",
+       1
+      ],
+      [
+       "deferred",
+       1
+      ],
+      [
+       "delivered",
+       1
+      ],
+      [
+       "sent",
+       1
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       2,
+       3145728
+      ],
+      [
+       "autre.fr",
+       1,
+       524288
+      ]
+     ],
+     [
+      [
+       "free.fr",
+       "550",
+       2
+      ],
+      [
+       "o.fr",
+       "421",
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 3,
+     "depuis": "2026-11-19 12:00:00",
+     "messages": 3,
+     "mo": 3.5,
+     "domaines": 2,
+     "spam_moyen": 3.08,
+     "spam_max": 7.5,
+     "statuts": {
+      "bounced": 2,
+      "DELIVERED": 1,
+      "deferred": 1,
+      "delivered": 1,
+      "sent": 1
+     },
+     "livres": 3,
+     "echecs": 3,
+     "expediteurs": [
+      {
+       "domaine": "exemple.fr",
+       "messages": 2,
+       "mo": 3.0
+      },
+      {
+       "domaine": "autre.fr",
+       "messages": 1,
+       "mo": 0.5
+      }
+     ],
+     "erreurs": [
+      {
+       "domaine": "free.fr",
+       "code": "550",
+       "nombre": 2
+      },
+      {
+       "domaine": "o.fr",
+       "code": "421",
+       "nombre": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : courrier sur 0 jours",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 0,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "forme : courrier sur 0 jours",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 0,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       3,
+       3670016,
+       2,
+       3.0833333333333335,
+       7.5
+      ]
+     ],
+     [
+      [
+       "bounced",
+       2
+      ],
+      [
+       "DELIVERED",
+       1
+      ],
+      [
+       "deferred",
+       1
+      ],
+      [
+       "delivered",
+       1
+      ],
+      [
+       "sent",
+       1
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       2,
+       3145728
+      ],
+      [
+       "autre.fr",
+       1,
+       524288
+      ]
+     ],
+     [
+      [
+       "free.fr",
+       "550",
+       2
+      ],
+      [
+       "o.fr",
+       "421",
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 7,
+     "depuis": "2026-11-15 12:00:00",
+     "messages": 3,
+     "mo": 3.5,
+     "domaines": 2,
+     "spam_moyen": 3.08,
+     "spam_max": 7.5,
+     "statuts": {
+      "bounced": 2,
+      "DELIVERED": 1,
+      "deferred": 1,
+      "delivered": 1,
+      "sent": 1
+     },
+     "livres": 3,
+     "echecs": 3,
+     "expediteurs": [
+      {
+       "domaine": "exemple.fr",
+       "messages": 2,
+       "mo": 3.0
+      },
+      {
+       "domaine": "autre.fr",
+       "messages": 1,
+       "mo": 0.5
+      }
+     ],
+     "erreurs": [
+      {
+       "domaine": "free.fr",
+       "code": "550",
+       "nombre": 2
+      },
+      {
+       "domaine": "o.fr",
+       "code": "421",
+       "nombre": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : courrier sur 500 jours",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 500,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-08-24 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-08-24 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-08-24 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-08-24 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "forme : courrier sur 500 jours",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 500,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       4,
+       3670021,
+       3,
+       4.5625,
+       9.0
+      ]
+     ],
+     [
+      [
+       "bounced",
+       3
+      ],
+      [
+       "DELIVERED",
+       1
+      ],
+      [
+       "deferred",
+       1
+      ],
+      [
+       "delivered",
+       1
+      ],
+      [
+       "sent",
+       1
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       2,
+       3145728
+      ],
+      [
+       "autre.fr",
+       1,
+       524288
+      ],
+      [
+       "vieux.fr",
+       1,
+       5
+      ]
+     ],
+     [
+      [
+       "free.fr",
+       "550",
+       2
+      ],
+      [
+       "o.fr",
+       "421",
+       1
+      ],
+      [
+       "o.fr",
+       "550",
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 90,
+     "depuis": "2026-08-24 12:00:00",
+     "messages": 4,
+     "mo": 3.5,
+     "domaines": 3,
+     "spam_moyen": 4.56,
+     "spam_max": 9.0,
+     "statuts": {
+      "bounced": 3,
+      "DELIVERED": 1,
+      "deferred": 1,
+      "delivered": 1,
+      "sent": 1
+     },
+     "livres": 3,
+     "echecs": 4,
+     "expediteurs": [
+      {
+       "domaine": "exemple.fr",
+       "messages": 2,
+       "mo": 3.0
+      },
+      {
+       "domaine": "autre.fr",
+       "messages": 1,
+       "mo": 0.5
+      },
+      {
+       "domaine": "vieux.fr",
+       "messages": 1,
+       "mo": 0.0
+      }
+     ],
+     "erreurs": [
+      {
+       "domaine": "free.fr",
+       "code": "550",
+       "nombre": 2
+      },
+      {
+       "domaine": "o.fr",
+       "code": "421",
+       "nombre": 1
+      },
+      {
+       "domaine": "o.fr",
+       "code": "550",
+       "nombre": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : courrier sans jours",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "forme : courrier sans jours",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       3,
+       3670016,
+       2,
+       3.0833333333333335,
+       7.5
+      ]
+     ],
+     [
+      [
+       "bounced",
+       2
+      ],
+      [
+       "DELIVERED",
+       1
+      ],
+      [
+       "deferred",
+       1
+      ],
+      [
+       "delivered",
+       1
+      ],
+      [
+       "sent",
+       1
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       2,
+       3145728
+      ],
+      [
+       "autre.fr",
+       1,
+       524288
+      ]
+     ],
+     [
+      [
+       "free.fr",
+       "550",
+       2
+      ],
+      [
+       "o.fr",
+       "421",
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 7,
+     "depuis": "2026-11-15 12:00:00",
+     "messages": 3,
+     "mo": 3.5,
+     "domaines": 2,
+     "spam_moyen": 3.08,
+     "spam_max": 7.5,
+     "statuts": {
+      "bounced": 2,
+      "DELIVERED": 1,
+      "deferred": 1,
+      "delivered": 1,
+      "sent": 1
+     },
+     "livres": 3,
+     "echecs": 3,
+     "expediteurs": [
+      {
+       "domaine": "exemple.fr",
+       "messages": 2,
+       "mo": 3.0
+      },
+      {
+       "domaine": "autre.fr",
+       "messages": 1,
+       "mo": 0.5
+      }
+     ],
+     "erreurs": [
+      {
+       "domaine": "free.fr",
+       "code": "550",
+       "nombre": 2
+      },
+      {
+       "domaine": "o.fr",
+       "code": "421",
+       "nombre": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : courrier sans instant",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "l'instant (« maintenant ») manque : la fenêtre du courrier sortant se calcule sur lui, pas sur l'horloge"
+   }
+  },
+  {
+   "cas": "plan : courrier sans messages",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « outbound_message » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : courrier sans destinataires",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « outbound_rcpt_final » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : courrier schéma pauvre",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain"
+     ],
+     "outbound_rcpt_final": [
+      "final_status",
+      "final_ts"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), 0, COUNT(DISTINCT from_domain), 0, 0 FROM outbound_message WHERE ts >= '2026-11-15 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), 0 FROM outbound_message WHERE ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT '', '', COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "forme : courrier schéma pauvre",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain"
+     ],
+     "outbound_rcpt_final": [
+      "final_status",
+      "final_ts"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       3,
+       0,
+       2,
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       "bounced",
+       2
+      ],
+      [
+       "DELIVERED",
+       1
+      ],
+      [
+       "deferred",
+       1
+      ],
+      [
+       "delivered",
+       1
+      ],
+      [
+       "sent",
+       1
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       2,
+       0
+      ],
+      [
+       "autre.fr",
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       "",
+       "",
+       3
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 7,
+     "depuis": "2026-11-15 12:00:00",
+     "messages": 3,
+     "mo": 0.0,
+     "domaines": 2,
+     "spam_moyen": 0.0,
+     "spam_max": 0.0,
+     "statuts": {
+      "bounced": 2,
+      "DELIVERED": 1,
+      "deferred": 1,
+      "delivered": 1,
+      "sent": 1
+     },
+     "livres": 3,
+     "echecs": 3,
+     "expediteurs": [
+      {
+       "domaine": "exemple.fr",
+       "messages": 2,
+       "mo": 0.0
+      },
+      {
+       "domaine": "autre.fr",
+       "messages": 1,
+       "mo": 0.0
+      }
+     ],
+     "erreurs": [
+      {
+       "domaine": "",
+       "code": "",
+       "nombre": 3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : courrier sans colonne clé",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts"
+     ],
+     "outbound_rcpt_final": [
+      "final_ts"
+     ]
+    },
+    "options": {
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "les tables du courrier sortant n'ont pas la colonne from_domain, final_status (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : limites complètes",
+   "entree": {
+    "phase": "plan",
+    "op": "limites",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "limits": [
+      "id",
+      "owner_id",
+      "template_id",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts"
+     ],
+     "limits_template": [
+      "id",
+      "name",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts",
+      "type",
+      "is_default"
+     ],
+     "site_settings": [
+      "id",
+      "site_id",
+      "req_limit",
+      "req_limit_rate",
+      "req_limit_value",
+      "burst"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(p.username,''), COALESCE(l.\"users\",0), COALESCE(l.\"sites\",0), COALESCE(l.\"databases\",0), COALESCE(l.\"dns_domains\",0), COALESCE(l.\"email_domains\",0), COALESCE(l.\"ftp_accounts\",0), COALESCE(l.\"sftp_accounts\",0), COALESCE(t.name,'') FROM limits l LEFT JOIN panel_account p ON l.owner_id = p.id LEFT JOIN limits_template t ON l.template_id = t.id ORDER BY 1",
+     "SELECT COALESCE(m.\"name\",''), COALESCE(m.\"users\",0), COALESCE(m.\"sites\",0), COALESCE(m.\"databases\",0), COALESCE(m.\"dns_domains\",0), COALESCE(m.\"email_domains\",0), COALESCE(m.\"ftp_accounts\",0), COALESCE(m.\"sftp_accounts\",0), COALESCE(m.\"type\",''), COALESCE(m.\"is_default\",0) FROM limits_template m ORDER BY m.id",
+     "SELECT s.domain, COALESCE(x.\"req_limit\",0), COALESCE(x.\"req_limit_rate\",''), COALESCE(x.\"req_limit_value\",0), COALESCE(x.\"burst\",0) FROM site_settings x JOIN site s ON x.site_id = s.id ORDER BY s.domain"
+    ]
+   }
+  },
+  {
+   "cas": "forme : limites complètes",
+   "entree": {
+    "phase": "forme",
+    "op": "limites",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "limits": [
+      "id",
+      "owner_id",
+      "template_id",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts"
+     ],
+     "limits_template": [
+      "id",
+      "name",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts",
+      "type",
+      "is_default"
+     ],
+     "site_settings": [
+      "id",
+      "site_id",
+      "req_limit",
+      "req_limit_rate",
+      "req_limit_value",
+      "burst"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "",
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       ""
+      ],
+      [
+       "alice",
+       5,
+       10,
+       20,
+       5,
+       5,
+       3,
+       3,
+       "Standard"
+      ],
+      [
+       "bob",
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ]
+     ],
+     [
+      [
+       "Standard",
+       5,
+       10,
+       20,
+       5,
+       5,
+       3,
+       3,
+       "user",
+       1
+      ],
+      [
+       "Petit",
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       1,
+       "user",
+       0
+      ]
+     ],
+     [
+      [
+       "node.exemple.fr",
+       0,
+       "",
+       0,
+       0
+      ],
+      [
+       "ok.exemple.fr",
+       1,
+       "10r/s",
+       10,
+       5
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "comptes": [
+      {
+       "compte": "",
+       "modele": "",
+       "users": 1,
+       "sites": 2,
+       "databases": 3,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      },
+      {
+       "compte": "alice",
+       "modele": "Standard",
+       "users": 5,
+       "sites": 10,
+       "databases": 20,
+       "dns_domains": 5,
+       "email_domains": 5,
+       "ftp_accounts": 3,
+       "sftp_accounts": 3
+      },
+      {
+       "compte": "bob",
+       "modele": "",
+       "users": 0,
+       "sites": 0,
+       "databases": 0,
+       "dns_domains": 0,
+       "email_domains": 0,
+       "ftp_accounts": 0,
+       "sftp_accounts": 0
+      }
+     ],
+     "modeles": [
+      {
+       "nom": "Standard",
+       "type": "user",
+       "par_defaut": true,
+       "users": 5,
+       "sites": 10,
+       "databases": 20,
+       "dns_domains": 5,
+       "email_domains": 5,
+       "ftp_accounts": 3,
+       "sftp_accounts": 3
+      },
+      {
+       "nom": "Petit",
+       "type": "user",
+       "par_defaut": false,
+       "users": 1,
+       "sites": 1,
+       "databases": 1,
+       "dns_domains": 1,
+       "email_domains": 1,
+       "ftp_accounts": 1,
+       "sftp_accounts": 1
+      }
+     ],
+     "debit_sites": [
+      {
+       "site": "node.exemple.fr",
+       "actif": false,
+       "debit": "",
+       "valeur": 0,
+       "rafale": 0
+      },
+      {
+       "site": "ok.exemple.fr",
+       "actif": true,
+       "debit": "10r/s",
+       "valeur": 10,
+       "rafale": 5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : limites seules",
+   "entree": {
+    "phase": "plan",
+    "op": "limites",
+    "schema": {
+     "limits": [
+      "id",
+      "owner_id",
+      "template_id",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT '', COALESCE(l.\"users\",0), COALESCE(l.\"sites\",0), COALESCE(l.\"databases\",0), COALESCE(l.\"dns_domains\",0), COALESCE(l.\"email_domains\",0), COALESCE(l.\"ftp_accounts\",0), COALESCE(l.\"sftp_accounts\",0), '' FROM limits l   ORDER BY 1",
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "cas": "forme : limites seules",
+   "entree": {
+    "phase": "forme",
+    "op": "limites",
+    "schema": {
+     "limits": [
+      "id",
+      "owner_id",
+      "template_id",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "",
+       5,
+       10,
+       20,
+       5,
+       5,
+       3,
+       3,
+       ""
+      ],
+      [
+       "",
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ],
+      [
+       "",
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       ""
+      ]
+     ],
+     [],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "comptes": [
+      {
+       "compte": "",
+       "modele": "",
+       "users": 5,
+       "sites": 10,
+       "databases": 20,
+       "dns_domains": 5,
+       "email_domains": 5,
+       "ftp_accounts": 3,
+       "sftp_accounts": 3
+      },
+      {
+       "compte": "",
+       "modele": "",
+       "users": 0,
+       "sites": 0,
+       "databases": 0,
+       "dns_domains": 0,
+       "email_domains": 0,
+       "ftp_accounts": 0,
+       "sftp_accounts": 0
+      },
+      {
+       "compte": "",
+       "modele": "",
+       "users": 1,
+       "sites": 2,
+       "databases": 3,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      }
+     ],
+     "modeles": [],
+     "debit_sites": []
+    }
+   }
+  },
+  {
+   "cas": "plan : limites sans modèles",
+   "entree": {
+    "phase": "plan",
+    "op": "limites",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "limits": [
+      "id",
+      "owner_id",
+      "template_id",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(p.username,''), COALESCE(l.\"users\",0), COALESCE(l.\"sites\",0), COALESCE(l.\"databases\",0), COALESCE(l.\"dns_domains\",0), COALESCE(l.\"email_domains\",0), COALESCE(l.\"ftp_accounts\",0), COALESCE(l.\"sftp_accounts\",0), '' FROM limits l LEFT JOIN panel_account p ON l.owner_id = p.id  ORDER BY 1",
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "cas": "forme : limites sans modèles",
+   "entree": {
+    "phase": "forme",
+    "op": "limites",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "limits": [
+      "id",
+      "owner_id",
+      "template_id",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "",
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       ""
+      ],
+      [
+       "alice",
+       5,
+       10,
+       20,
+       5,
+       5,
+       3,
+       3,
+       ""
+      ],
+      [
+       "bob",
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ]
+     ],
+     [],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "comptes": [
+      {
+       "compte": "",
+       "modele": "",
+       "users": 1,
+       "sites": 2,
+       "databases": 3,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      },
+      {
+       "compte": "alice",
+       "modele": "",
+       "users": 5,
+       "sites": 10,
+       "databases": 20,
+       "dns_domains": 5,
+       "email_domains": 5,
+       "ftp_accounts": 3,
+       "sftp_accounts": 3
+      },
+      {
+       "compte": "bob",
+       "modele": "",
+       "users": 0,
+       "sites": 0,
+       "databases": 0,
+       "dns_domains": 0,
+       "email_domains": 0,
+       "ftp_accounts": 0,
+       "sftp_accounts": 0
+      }
+     ],
+     "modeles": [],
+     "debit_sites": []
+    }
+   }
+  },
+  {
+   "cas": "plan : limites absentes",
+   "entree": {
+    "phase": "plan",
+    "op": "limites",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « limits » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : comptes avancés complets",
+   "entree": {
+    "phase": "plan",
+    "op": "comptes_avances",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "advanced_user": [
+      "id",
+      "email",
+      "roles",
+      "created_at"
+     ],
+     "advanced_user_permissions": [
+      "id",
+      "user_id",
+      "grant_databases",
+      "grant_files",
+      "grarnt_jobs",
+      "grant_ftp",
+      "grant_sftp,default:false",
+      "virtualHost_id"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(u.\"id\",0), COALESCE(u.\"email\",''), COALESCE(u.\"roles\",''), COALESCE(u.\"created_at\",'') FROM advanced_user u ORDER BY u.id",
+     "SELECT d.user_id, COALESCE(d.\"grant_databases\",0), COALESCE(d.\"grant_files\",0), COALESCE(d.\"grarnt_jobs\",0), COALESCE(d.\"grant_ftp\",0), COALESCE(d.\"grant_sftp,default:false\",0), COALESCE(s.domain,'') FROM advanced_user_permissions d LEFT JOIN site s ON d.\"virtualHost_id\" = s.id ORDER BY d.user_id, 3"
+    ]
+   }
+  },
+  {
+   "cas": "forme : comptes avancés complets",
+   "entree": {
+    "phase": "forme",
+    "op": "comptes_avances",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "advanced_user": [
+      "id",
+      "email",
+      "roles",
+      "created_at"
+     ],
+     "advanced_user_permissions": [
+      "id",
+      "user_id",
+      "grant_databases",
+      "grant_files",
+      "grarnt_jobs",
+      "grant_ftp",
+      "grant_sftp,default:false",
+      "virtualHost_id"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "dev@exemple.fr",
+       "ROLE_ADV",
+       "2026-05-01 00:00:00"
+      ],
+      [
+       2,
+       "autre@exemple.fr",
+       "",
+       ""
+      ]
+     ],
+     [
+      [
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       "node.exemple.fr"
+      ],
+      [
+       1,
+       1,
+       1,
+       0,
+       1,
+       0,
+       "ok.exemple.fr"
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ],
+      [
+       2,
+       1,
+       "true",
+       0,
+       0,
+       0,
+       "proxy.exemple.fr"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "courriel": "dev@exemple.fr",
+      "roles": "ROLE_ADV",
+      "cree": "2026-05-01 00:00:00",
+      "acces": [
+       {
+        "site": "node.exemple.fr",
+        "droits": [
+         "taches",
+         "sftp"
+        ]
+       },
+       {
+        "site": "ok.exemple.fr",
+        "droits": [
+         "bases",
+         "fichiers",
+         "ftp"
+        ]
+       }
+      ]
+     },
+     {
+      "id": 2,
+      "courriel": "autre@exemple.fr",
+      "roles": "",
+      "cree": "",
+      "acces": [
+       {
+        "site": "",
+        "droits": []
+       },
+       {
+        "site": "proxy.exemple.fr",
+        "droits": [
+         "bases",
+         "fichiers"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : comptes avancés sans droits",
+   "entree": {
+    "phase": "plan",
+    "op": "comptes_avances",
+    "schema": {
+     "advanced_user": [
+      "id",
+      "email",
+      "roles",
+      "created_at"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(u.\"id\",0), COALESCE(u.\"email\",''), COALESCE(u.\"roles\",''), COALESCE(u.\"created_at\",'') FROM advanced_user u ORDER BY u.id",
+     null
+    ]
+   }
+  },
+  {
+   "cas": "forme : comptes avancés sans droits",
+   "entree": {
+    "phase": "forme",
+    "op": "comptes_avances",
+    "schema": {
+     "advanced_user": [
+      "id",
+      "email",
+      "roles",
+      "created_at"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "dev@exemple.fr",
+       "ROLE_ADV",
+       "2026-05-01 00:00:00"
+      ],
+      [
+       2,
+       "autre@exemple.fr",
+       "",
+       ""
+      ]
+     ],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "courriel": "dev@exemple.fr",
+      "roles": "ROLE_ADV",
+      "cree": "2026-05-01 00:00:00",
+      "acces": []
+     },
+     {
+      "id": 2,
+      "courriel": "autre@exemple.fr",
+      "roles": "",
+      "cree": "",
+      "acces": []
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : comptes avancés droits sans site",
+   "entree": {
+    "phase": "plan",
+    "op": "comptes_avances",
+    "schema": {
+     "advanced_user": [
+      "id",
+      "email",
+      "roles",
+      "created_at"
+     ],
+     "advanced_user_permissions": [
+      "id",
+      "user_id",
+      "grant_databases",
+      "grant_files",
+      "grarnt_jobs",
+      "grant_ftp",
+      "grant_sftp,default:false",
+      "virtualHost_id"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(u.\"id\",0), COALESCE(u.\"email\",''), COALESCE(u.\"roles\",''), COALESCE(u.\"created_at\",'') FROM advanced_user u ORDER BY u.id",
+     "SELECT d.user_id, COALESCE(d.\"grant_databases\",0), COALESCE(d.\"grant_files\",0), COALESCE(d.\"grarnt_jobs\",0), COALESCE(d.\"grant_ftp\",0), COALESCE(d.\"grant_sftp,default:false\",0), '' FROM advanced_user_permissions d  ORDER BY d.user_id, 3"
+    ]
+   }
+  },
+  {
+   "cas": "forme : comptes avancés droits sans site",
+   "entree": {
+    "phase": "forme",
+    "op": "comptes_avances",
+    "schema": {
+     "advanced_user": [
+      "id",
+      "email",
+      "roles",
+      "created_at"
+     ],
+     "advanced_user_permissions": [
+      "id",
+      "user_id",
+      "grant_databases",
+      "grant_files",
+      "grarnt_jobs",
+      "grant_ftp",
+      "grant_sftp,default:false",
+      "virtualHost_id"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "dev@exemple.fr",
+       "ROLE_ADV",
+       "2026-05-01 00:00:00"
+      ],
+      [
+       2,
+       "autre@exemple.fr",
+       "",
+       ""
+      ]
+     ],
+     [
+      [
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       ""
+      ],
+      [
+       1,
+       1,
+       1,
+       0,
+       1,
+       0,
+       ""
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ],
+      [
+       2,
+       1,
+       "true",
+       0,
+       0,
+       0,
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "courriel": "dev@exemple.fr",
+      "roles": "ROLE_ADV",
+      "cree": "2026-05-01 00:00:00",
+      "acces": [
+       {
+        "site": "",
+        "droits": [
+         "taches",
+         "sftp"
+        ]
+       },
+       {
+        "site": "",
+        "droits": [
+         "bases",
+         "fichiers",
+         "ftp"
+        ]
+       }
+      ]
+     },
+     {
+      "id": 2,
+      "courriel": "autre@exemple.fr",
+      "roles": "",
+      "cree": "",
+      "acces": [
+       {
+        "site": "",
+        "droits": []
+       },
+       {
+        "site": "",
+        "droits": [
+         "bases",
+         "fichiers"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : comptes avancés droits sans colonnes",
+   "entree": {
+    "phase": "plan",
+    "op": "comptes_avances",
+    "schema": {
+     "advanced_user": [
+      "id",
+      "email"
+     ],
+     "advanced_user_permissions": [
+      "user_id"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(u.\"id\",0), COALESCE(u.\"email\",''), '', '' FROM advanced_user u ORDER BY u.id",
+     "SELECT d.user_id, 0, 0, 0, 0, 0, '' FROM advanced_user_permissions d  ORDER BY d.user_id, 3"
+    ]
+   }
+  },
+  {
+   "cas": "forme : comptes avancés droits sans colonnes",
+   "entree": {
+    "phase": "forme",
+    "op": "comptes_avances",
+    "schema": {
+     "advanced_user": [
+      "id",
+      "email"
+     ],
+     "advanced_user_permissions": [
+      "user_id"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "dev@exemple.fr",
+       "",
+       ""
+      ],
+      [
+       2,
+       "autre@exemple.fr",
+       "",
+       ""
+      ]
+     ],
+     [
+      [
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ],
+      [
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "courriel": "dev@exemple.fr",
+      "roles": "",
+      "cree": "",
+      "acces": [
+       {
+        "site": "",
+        "droits": []
+       },
+       {
+        "site": "",
+        "droits": []
+       }
+      ]
+     },
+     {
+      "id": 2,
+      "courriel": "autre@exemple.fr",
+      "roles": "",
+      "cree": "",
+      "acces": [
+       {
+        "site": "",
+        "droits": []
+       },
+       {
+        "site": "",
+        "droits": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : comptes avancés absents",
+   "entree": {
+    "phase": "plan",
+    "op": "comptes_avances",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « advanced_user » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : alias et redirections",
+   "entree": {
+    "phase": "plan",
+    "op": "alias_mail",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "aliases": [
+      "id",
+      "box_id",
+      "address",
+      "login"
+     ],
+     "redirect": [
+      "id",
+      "box_id",
+      "redirect_to"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(m.\"address\",''), COALESCE(a.\"address\",''), COALESCE(a.\"login\",'') FROM aliases a LEFT JOIN mailboxes m ON a.box_id = m.id ORDER BY 1, 2",
+     "SELECT COALESCE(m.\"address\",''), COALESCE(r.\"redirect_to\",'') FROM redirect r LEFT JOIN mailboxes m ON r.box_id = m.id ORDER BY 1, 2"
+    ]
+   }
+  },
+  {
+   "cas": "forme : alias et redirections",
+   "entree": {
+    "phase": "forme",
+    "op": "alias_mail",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "aliases": [
+      "id",
+      "box_id",
+      "address",
+      "login"
+     ],
+     "redirect": [
+      "id",
+      "box_id",
+      "redirect_to"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "",
+       "orphelin@exemple.fr",
+       ""
+      ],
+      [
+       "contact@exemple.fr",
+       "info@exemple.fr",
+       "info"
+      ],
+      [
+       "off@exemple.fr",
+       "",
+       "x"
+      ]
+     ],
+     [
+      [
+       "",
+       "ailleurs@x.fr"
+      ],
+      [
+       "contact@exemple.fr",
+       "perso@gmail.com"
+      ],
+      [
+       "off@exemple.fr",
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "alias": [
+      {
+       "boite": "",
+       "alias": "orphelin@exemple.fr",
+       "identifiant": ""
+      },
+      {
+       "boite": "contact@exemple.fr",
+       "alias": "info@exemple.fr",
+       "identifiant": "info"
+      }
+     ],
+     "redirections": [
+      {
+       "boite": "",
+       "vers": "ailleurs@x.fr"
+      },
+      {
+       "boite": "contact@exemple.fr",
+       "vers": "perso@gmail.com"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : alias seuls",
+   "entree": {
+    "phase": "plan",
+    "op": "alias_mail",
+    "schema": {
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "aliases": [
+      "id",
+      "box_id",
+      "address",
+      "login"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(m.\"address\",''), COALESCE(a.\"address\",''), COALESCE(a.\"login\",'') FROM aliases a LEFT JOIN mailboxes m ON a.box_id = m.id ORDER BY 1, 2",
+     null
+    ]
+   }
+  },
+  {
+   "cas": "forme : alias seuls",
+   "entree": {
+    "phase": "forme",
+    "op": "alias_mail",
+    "schema": {
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "aliases": [
+      "id",
+      "box_id",
+      "address",
+      "login"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "",
+       "orphelin@exemple.fr",
+       ""
+      ],
+      [
+       "contact@exemple.fr",
+       "info@exemple.fr",
+       "info"
+      ],
+      [
+       "off@exemple.fr",
+       "",
+       "x"
+      ]
+     ],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "alias": [
+      {
+       "boite": "",
+       "alias": "orphelin@exemple.fr",
+       "identifiant": ""
+      },
+      {
+       "boite": "contact@exemple.fr",
+       "alias": "info@exemple.fr",
+       "identifiant": "info"
+      }
+     ],
+     "redirections": []
+    }
+   }
+  },
+  {
+   "cas": "plan : redirections seules",
+   "entree": {
+    "phase": "plan",
+    "op": "alias_mail",
+    "schema": {
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "redirect": [
+      "id",
+      "box_id",
+      "redirect_to"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     null,
+     "SELECT COALESCE(m.\"address\",''), COALESCE(r.\"redirect_to\",'') FROM redirect r LEFT JOIN mailboxes m ON r.box_id = m.id ORDER BY 1, 2"
+    ]
+   }
+  },
+  {
+   "cas": "forme : redirections seules",
+   "entree": {
+    "phase": "forme",
+    "op": "alias_mail",
+    "schema": {
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "redirect": [
+      "id",
+      "box_id",
+      "redirect_to"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [],
+     [
+      [
+       "",
+       "ailleurs@x.fr"
+      ],
+      [
+       "contact@exemple.fr",
+       "perso@gmail.com"
+      ],
+      [
+       "off@exemple.fr",
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "alias": [],
+     "redirections": [
+      {
+       "boite": "",
+       "vers": "ailleurs@x.fr"
+      },
+      {
+       "boite": "contact@exemple.fr",
+       "vers": "perso@gmail.com"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : alias sans boîtes",
+   "entree": {
+    "phase": "plan",
+    "op": "alias_mail",
+    "schema": {
+     "aliases": [
+      "id",
+      "box_id",
+      "address",
+      "login"
+     ],
+     "redirect": [
+      "id",
+      "box_id",
+      "redirect_to"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT '', COALESCE(a.\"address\",''), COALESCE(a.\"login\",'') FROM aliases a  ORDER BY 1, 2",
+     "SELECT '', COALESCE(r.\"redirect_to\",'') FROM redirect r  ORDER BY 1, 2"
+    ]
+   }
+  },
+  {
+   "cas": "forme : alias sans boîtes",
+   "entree": {
+    "phase": "forme",
+    "op": "alias_mail",
+    "schema": {
+     "aliases": [
+      "id",
+      "box_id",
+      "address",
+      "login"
+     ],
+     "redirect": [
+      "id",
+      "box_id",
+      "redirect_to"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "",
+       "",
+       "x"
+      ],
+      [
+       "",
+       "info@exemple.fr",
+       "info"
+      ],
+      [
+       "",
+       "orphelin@exemple.fr",
+       ""
+      ]
+     ],
+     [
+      [
+       "",
+       ""
+      ],
+      [
+       "",
+       "ailleurs@x.fr"
+      ],
+      [
+       "",
+       "perso@gmail.com"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "alias": [
+      {
+       "boite": "",
+       "alias": "info@exemple.fr",
+       "identifiant": "info"
+      },
+      {
+       "boite": "",
+       "alias": "orphelin@exemple.fr",
+       "identifiant": ""
+      }
+     ],
+     "redirections": [
+      {
+       "boite": "",
+       "vers": "ailleurs@x.fr"
+      },
+      {
+       "boite": "",
+       "vers": "perso@gmail.com"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "plan : alias absents",
+   "entree": {
+    "phase": "plan",
+    "op": "alias_mail",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « aliases » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : tâches complètes",
+   "entree": {
+    "phase": "plan",
+    "op": "taches",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "task": [
+      "id",
+      "owner_id",
+      "vhost_id",
+      "minute",
+      "hour",
+      "day_of_month",
+      "month",
+      "day_of_week",
+      "command",
+      "enabled",
+      "commentss",
+      "createdAt"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(t.\"id\",0), COALESCE(t.\"minute\",''), COALESCE(t.\"hour\",''), COALESCE(t.\"day_of_month\",''), COALESCE(t.\"month\",''), COALESCE(t.\"day_of_week\",''), COALESCE(t.\"command\",''), COALESCE(t.\"enabled\",0), COALESCE(t.\"commentss\",''), COALESCE(t.\"createdAt\",''), COALESCE(p.username,''), COALESCE(s.domain,'') FROM task t LEFT JOIN panel_account p ON t.owner_id = p.id LEFT JOIN site s ON t.vhost_id = s.id ORDER BY t.id"
+    ]
+   }
+  },
+  {
+   "cas": "forme : tâches complètes",
+   "entree": {
+    "phase": "forme",
+    "op": "taches",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ],
+     "task": [
+      "id",
+      "owner_id",
+      "vhost_id",
+      "minute",
+      "hour",
+      "day_of_month",
+      "month",
+      "day_of_week",
+      "command",
+      "enabled",
+      "commentss",
+      "createdAt"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "0",
+       "3",
+       "*",
+       "*",
+       "*",
+       "mysqldump -u root -pHUNTER2 base > /tmp/x.sql && curl https://user:mdp@hote.fr/x?token=abc",
+       1,
+       "sauvegarde",
+       "2026-06-01 00:00:00",
+       "alice",
+       "ok.exemple.fr"
+      ],
+      [
+       2,
+       "*/5",
+       "",
+       "",
+       "",
+       "",
+       "php artisan schedule:run --api_key=K1 password: azerty",
+       0,
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       3,
+       "30",
+       "2",
+       "1",
+       "*",
+       "1",
+       "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       1,
+       "long",
+       "2026-07-01 00:00:00",
+       "bob",
+       "node.exemple.fr"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "planification": "0 3 * * *",
+      "commande": "mysqldump -u root -p*** base > /tmp/x.sql && curl https://user:***@hote.fr/x?token=***",
+      "actif": true,
+      "commentaire": "sauvegarde",
+      "cree": "2026-06-01 00:00:00",
+      "compte": "alice",
+      "site": "ok.exemple.fr"
+     },
+     {
+      "id": 2,
+      "planification": "*/5 * * * *",
+      "commande": "php artisan schedule:run --api_key=*** password: ***",
+      "actif": false,
+      "commentaire": "",
+      "cree": "",
+      "compte": "",
+      "site": ""
+     },
+     {
+      "id": 3,
+      "planification": "30 2 1 * 1",
+      "commande": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "actif": true,
+      "commentaire": "long",
+      "cree": "2026-07-01 00:00:00",
+      "compte": "bob",
+      "site": "node.exemple.fr"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : tâches seules",
+   "entree": {
+    "phase": "plan",
+    "op": "taches",
+    "schema": {
+     "task": [
+      "id",
+      "owner_id",
+      "vhost_id",
+      "minute",
+      "hour",
+      "day_of_month",
+      "month",
+      "day_of_week",
+      "command",
+      "enabled",
+      "commentss",
+      "createdAt"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(t.\"id\",0), COALESCE(t.\"minute\",''), COALESCE(t.\"hour\",''), COALESCE(t.\"day_of_month\",''), COALESCE(t.\"month\",''), COALESCE(t.\"day_of_week\",''), COALESCE(t.\"command\",''), COALESCE(t.\"enabled\",0), COALESCE(t.\"commentss\",''), COALESCE(t.\"createdAt\",''), '', '' FROM task t  ORDER BY t.id"
+    ]
+   }
+  },
+  {
+   "cas": "forme : tâches seules",
+   "entree": {
+    "phase": "forme",
+    "op": "taches",
+    "schema": {
+     "task": [
+      "id",
+      "owner_id",
+      "vhost_id",
+      "minute",
+      "hour",
+      "day_of_month",
+      "month",
+      "day_of_week",
+      "command",
+      "enabled",
+      "commentss",
+      "createdAt"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "0",
+       "3",
+       "*",
+       "*",
+       "*",
+       "mysqldump -u root -pHUNTER2 base > /tmp/x.sql && curl https://user:mdp@hote.fr/x?token=abc",
+       1,
+       "sauvegarde",
+       "2026-06-01 00:00:00",
+       "",
+       ""
+      ],
+      [
+       2,
+       "*/5",
+       "",
+       "",
+       "",
+       "",
+       "php artisan schedule:run --api_key=K1 password: azerty",
+       0,
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       3,
+       "30",
+       "2",
+       "1",
+       "*",
+       "1",
+       "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       1,
+       "long",
+       "2026-07-01 00:00:00",
+       "",
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "planification": "0 3 * * *",
+      "commande": "mysqldump -u root -p*** base > /tmp/x.sql && curl https://user:***@hote.fr/x?token=***",
+      "actif": true,
+      "commentaire": "sauvegarde",
+      "cree": "2026-06-01 00:00:00",
+      "compte": "",
+      "site": ""
+     },
+     {
+      "id": 2,
+      "planification": "*/5 * * * *",
+      "commande": "php artisan schedule:run --api_key=*** password: ***",
+      "actif": false,
+      "commentaire": "",
+      "cree": "",
+      "compte": "",
+      "site": ""
+     },
+     {
+      "id": 3,
+      "planification": "30 2 1 * 1",
+      "commande": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "actif": true,
+      "commentaire": "long",
+      "cree": "2026-07-01 00:00:00",
+      "compte": "",
+      "site": ""
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : tâches commentaire alternatif",
+   "entree": {
+    "phase": "plan",
+    "op": "taches",
+    "schema": {
+     "task": [
+      "id",
+      "command",
+      "comments"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(t.\"id\",0), '', '', '', '', '', COALESCE(t.\"command\",''), 0, COALESCE(t.\"comments\",''), '', '', '' FROM task t  ORDER BY t.id"
+    ]
+   }
+  },
+  {
+   "cas": "plan : tâches absentes",
+   "entree": {
+    "phase": "plan",
+    "op": "taches",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « task » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "plan : journal limite None",
+   "entree": {
+    "phase": "plan",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(q.\"id\",0), COALESCE(q.\"created_at\",''), COALESCE(q.\"name\",''), COALESCE(q.\"type\",''), COALESCE(q.\"action\",''), COALESCE(q.\"owner\",''), COALESCE(q.\"status\",''), COALESCE(q.\"ip\",''), COALESCE(q.\"description\",'') FROM queue_event q ORDER BY q.id DESC LIMIT 100"
+    ]
+   }
+  },
+  {
+   "cas": "forme : journal limite None",
+   "entree": {
+    "phase": "forme",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       3,
+       "",
+       "cert",
+       "renew",
+       "run",
+       "",
+       "failed",
+       "",
+       ""
+      ],
+      [
+       2,
+       "2026-11-02 10:00:00",
+       "db",
+       "create",
+       "add",
+       "bob",
+       "done",
+       "1.2.3.5",
+       "x"
+      ],
+      [
+       1,
+       "2026-11-01 10:00:00",
+       "site",
+       "create",
+       "add",
+       "alice",
+       "done",
+       "1.2.3.4",
+       "Création de ok.exemple.fr"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 3,
+      "date": "",
+      "nom": "cert",
+      "type": "renew",
+      "action": "run",
+      "par": "",
+      "etat": "failed",
+      "ip": "",
+      "detail": ""
+     },
+     {
+      "id": 2,
+      "date": "2026-11-02 10:00:00",
+      "nom": "db",
+      "type": "create",
+      "action": "add",
+      "par": "bob",
+      "etat": "done",
+      "ip": "1.2.3.5",
+      "detail": "x"
+     },
+     {
+      "id": 1,
+      "date": "2026-11-01 10:00:00",
+      "nom": "site",
+      "type": "create",
+      "action": "add",
+      "par": "alice",
+      "etat": "done",
+      "ip": "1.2.3.4",
+      "detail": "Création de ok.exemple.fr"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : journal limite 2",
+   "entree": {
+    "phase": "plan",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 2
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(q.\"id\",0), COALESCE(q.\"created_at\",''), COALESCE(q.\"name\",''), COALESCE(q.\"type\",''), COALESCE(q.\"action\",''), COALESCE(q.\"owner\",''), COALESCE(q.\"status\",''), COALESCE(q.\"ip\",''), COALESCE(q.\"description\",'') FROM queue_event q ORDER BY q.id DESC LIMIT 2"
+    ]
+   }
+  },
+  {
+   "cas": "forme : journal limite 2",
+   "entree": {
+    "phase": "forme",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 2
+    },
+    "jeux": [
+     [
+      [
+       3,
+       "",
+       "cert",
+       "renew",
+       "run",
+       "",
+       "failed",
+       "",
+       ""
+      ],
+      [
+       2,
+       "2026-11-02 10:00:00",
+       "db",
+       "create",
+       "add",
+       "bob",
+       "done",
+       "1.2.3.5",
+       "x"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 3,
+      "date": "",
+      "nom": "cert",
+      "type": "renew",
+      "action": "run",
+      "par": "",
+      "etat": "failed",
+      "ip": "",
+      "detail": ""
+     },
+     {
+      "id": 2,
+      "date": "2026-11-02 10:00:00",
+      "nom": "db",
+      "type": "create",
+      "action": "add",
+      "par": "bob",
+      "etat": "done",
+      "ip": "1.2.3.5",
+      "detail": "x"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : journal limite 1",
+   "entree": {
+    "phase": "plan",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 1
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(q.\"id\",0), COALESCE(q.\"created_at\",''), COALESCE(q.\"name\",''), COALESCE(q.\"type\",''), COALESCE(q.\"action\",''), COALESCE(q.\"owner\",''), COALESCE(q.\"status\",''), COALESCE(q.\"ip\",''), COALESCE(q.\"description\",'') FROM queue_event q ORDER BY q.id DESC LIMIT 1"
+    ]
+   }
+  },
+  {
+   "cas": "forme : journal limite 1",
+   "entree": {
+    "phase": "forme",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 1
+    },
+    "jeux": [
+     [
+      [
+       3,
+       "",
+       "cert",
+       "renew",
+       "run",
+       "",
+       "failed",
+       "",
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 3,
+      "date": "",
+      "nom": "cert",
+      "type": "renew",
+      "action": "run",
+      "par": "",
+      "etat": "failed",
+      "ip": "",
+      "detail": ""
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : journal limite 0",
+   "entree": {
+    "phase": "plan",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 0
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(q.\"id\",0), COALESCE(q.\"created_at\",''), COALESCE(q.\"name\",''), COALESCE(q.\"type\",''), COALESCE(q.\"action\",''), COALESCE(q.\"owner\",''), COALESCE(q.\"status\",''), COALESCE(q.\"ip\",''), COALESCE(q.\"description\",'') FROM queue_event q ORDER BY q.id DESC LIMIT 100"
+    ]
+   }
+  },
+  {
+   "cas": "forme : journal limite 0",
+   "entree": {
+    "phase": "forme",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 0
+    },
+    "jeux": [
+     [
+      [
+       3,
+       "",
+       "cert",
+       "renew",
+       "run",
+       "",
+       "failed",
+       "",
+       ""
+      ],
+      [
+       2,
+       "2026-11-02 10:00:00",
+       "db",
+       "create",
+       "add",
+       "bob",
+       "done",
+       "1.2.3.5",
+       "x"
+      ],
+      [
+       1,
+       "2026-11-01 10:00:00",
+       "site",
+       "create",
+       "add",
+       "alice",
+       "done",
+       "1.2.3.4",
+       "Création de ok.exemple.fr"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 3,
+      "date": "",
+      "nom": "cert",
+      "type": "renew",
+      "action": "run",
+      "par": "",
+      "etat": "failed",
+      "ip": "",
+      "detail": ""
+     },
+     {
+      "id": 2,
+      "date": "2026-11-02 10:00:00",
+      "nom": "db",
+      "type": "create",
+      "action": "add",
+      "par": "bob",
+      "etat": "done",
+      "ip": "1.2.3.5",
+      "detail": "x"
+     },
+     {
+      "id": 1,
+      "date": "2026-11-01 10:00:00",
+      "nom": "site",
+      "type": "create",
+      "action": "add",
+      "par": "alice",
+      "etat": "done",
+      "ip": "1.2.3.4",
+      "detail": "Création de ok.exemple.fr"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : journal limite 9999",
+   "entree": {
+    "phase": "plan",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 9999
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COALESCE(q.\"id\",0), COALESCE(q.\"created_at\",''), COALESCE(q.\"name\",''), COALESCE(q.\"type\",''), COALESCE(q.\"action\",''), COALESCE(q.\"owner\",''), COALESCE(q.\"status\",''), COALESCE(q.\"ip\",''), COALESCE(q.\"description\",'') FROM queue_event q ORDER BY q.id DESC LIMIT 500"
+    ]
+   }
+  },
+  {
+   "cas": "forme : journal limite 9999",
+   "entree": {
+    "phase": "forme",
+    "op": "journal_panneau",
+    "schema": {
+     "queue_event": [
+      "id",
+      "name",
+      "type",
+      "action",
+      "owner",
+      "status",
+      "ip",
+      "description",
+      "created_at"
+     ]
+    },
+    "options": {
+     "limite": 9999
+    },
+    "jeux": [
+     [
+      [
+       3,
+       "",
+       "cert",
+       "renew",
+       "run",
+       "",
+       "failed",
+       "",
+       ""
+      ],
+      [
+       2,
+       "2026-11-02 10:00:00",
+       "db",
+       "create",
+       "add",
+       "bob",
+       "done",
+       "1.2.3.5",
+       "x"
+      ],
+      [
+       1,
+       "2026-11-01 10:00:00",
+       "site",
+       "create",
+       "add",
+       "alice",
+       "done",
+       "1.2.3.4",
+       "Création de ok.exemple.fr"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 3,
+      "date": "",
+      "nom": "cert",
+      "type": "renew",
+      "action": "run",
+      "par": "",
+      "etat": "failed",
+      "ip": "",
+      "detail": ""
+     },
+     {
+      "id": 2,
+      "date": "2026-11-02 10:00:00",
+      "nom": "db",
+      "type": "create",
+      "action": "add",
+      "par": "bob",
+      "etat": "done",
+      "ip": "1.2.3.5",
+      "detail": "x"
+     },
+     {
+      "id": 1,
+      "date": "2026-11-01 10:00:00",
+      "nom": "site",
+      "type": "create",
+      "action": "add",
+      "par": "alice",
+      "etat": "done",
+      "ip": "1.2.3.4",
+      "detail": "Création de ok.exemple.fr"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : journal absent",
+   "entree": {
+    "phase": "plan",
+    "op": "journal_panneau",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ],
+     "mailboxes": [
+      "id",
+      "address"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "erreur": "la table « queue_event » est absente de la base du panneau (autre version de FastPanel ?)"
+   }
+  },
+  {
+   "cas": "forme : backends un seul jeu",
+   "entree": {
+    "phase": "forme",
+    "op": "backends",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "a.exemple.fr",
+       "/",
+       "custom",
+       "",
+       "",
+       "",
+       "pm2",
+       "",
+       "",
+       "",
+       "",
+       0,
+       "",
+       "",
+       0,
+       "",
+       7
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 7,
+      "site": "a.exemple.fr",
+      "emplacement": "/",
+      "type": "custom",
+      "famille": "node",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "pm2",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": false,
+      "variables": [],
+      "cibles": []
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : backends famille par le type seul",
+   "entree": {
+    "phase": "forme",
+    "op": "backends",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "a.exemple.fr",
+       "/",
+       "php",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       0,
+       "",
+       "",
+       1,
+       "",
+       1
+      ],
+      [
+       "b.exemple.fr",
+       "/",
+       "custom",
+       "",
+       "",
+       "",
+       "pm2",
+       "",
+       "",
+       "",
+       "",
+       0,
+       "",
+       "",
+       1,
+       "",
+       2
+      ],
+      [
+       "c.exemple.fr",
+       "/",
+       "custom",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       0,
+       "",
+       "",
+       1,
+       "",
+       3
+      ],
+      [
+       "d.exemple.fr",
+       "/",
+       "reverse_proxy",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       "127.0.0.1",
+       8080,
+       "",
+       "",
+       1,
+       null,
+       4
+      ]
+     ],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "site": "a.exemple.fr",
+      "emplacement": "/",
+      "type": "php",
+      "famille": "php",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": true,
+      "variables": [],
+      "cibles": []
+     },
+     {
+      "id": 2,
+      "site": "b.exemple.fr",
+      "emplacement": "/",
+      "type": "custom",
+      "famille": "node",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "pm2",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": true,
+      "variables": [],
+      "cibles": []
+     },
+     {
+      "id": 3,
+      "site": "c.exemple.fr",
+      "emplacement": "/",
+      "type": "custom",
+      "famille": "autre",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "",
+      "protocole": "",
+      "service": "",
+      "principal": true,
+      "variables": [],
+      "cibles": []
+     },
+     {
+      "id": 4,
+      "site": "d.exemple.fr",
+      "emplacement": "/",
+      "type": "reverse_proxy",
+      "famille": "proxy",
+      "gestionnaire": "",
+      "version": "",
+      "application": "",
+      "processus": "",
+      "fichier": "",
+      "commande": "",
+      "dossier": "",
+      "adresse": "127.0.0.1:8080",
+      "protocole": "",
+      "service": "",
+      "principal": true,
+      "variables": [],
+      "cibles": []
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : jetons dates à fractions",
+   "entree": {
+    "phase": "forme",
+    "op": "jetons_api",
+    "schema": {},
+    "options": {
+     "maintenant": "2026-11-22 12:00:00.5"
+    },
+    "jeux": [
+     [
+      [
+       1,
+       "a",
+       "alice",
+       "all",
+       "",
+       "2026-11-10 10:00:00.123456"
+      ],
+      [
+       2,
+       "b",
+       "bob",
+       "",
+       "",
+       "2026-11-22 23:59:59.999999"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "nom": "a",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "",
+      "expire": "2026-11-10 10:00:00",
+      "etat": "expire",
+      "jours": -12
+     },
+     {
+      "id": 2,
+      "nom": "b",
+      "compte": "bob",
+      "portee": "",
+      "restriction": "",
+      "expire": "2026-11-22 23:59:59",
+      "etat": "valide",
+      "jours": 0
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : jetons instant à fractions",
+   "entree": {
+    "phase": "forme",
+    "op": "jetons_api",
+    "schema": {},
+    "options": {
+     "maintenant": "2026-11-22 12:00:00.123456"
+    },
+    "jeux": [
+     [
+      [
+       1,
+       "a",
+       "alice",
+       "all",
+       "",
+       "2026-11-30 10:00:00.1"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "nom": "a",
+      "compte": "alice",
+      "portee": "all",
+      "restriction": "",
+      "expire": "2026-11-30 10:00:00",
+      "etat": "valide",
+      "jours": 8
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : notifications un seul jeu",
+   "entree": {
+    "phase": "forme",
+    "op": "notifications_panneau",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "T",
+       1,
+       "telegram",
+       "bot",
+       "1h",
+       10,
+       1,
+       0,
+       1,
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "canaux": [
+      {
+       "id": 1,
+       "nom": "T",
+       "actif": true,
+       "type": "telegram",
+       "robot": "bot",
+       "intervalle": "1h",
+       "periode_min": 10,
+       "au_retour": true,
+       "configure": {
+        "webhook": false,
+        "jeton": true,
+        "conversation": true
+       }
+      }
+     ],
+     "declencheurs": []
+    }
+   }
+  },
+  {
+   "cas": "forme : notifications dates à fractions",
+   "entree": {
+    "phase": "forme",
+    "op": "notifications_panneau",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [],
+     [
+      [
+       1,
+       "disk",
+       "/",
+       1,
+       90,
+       1,
+       1,
+       "2026-11-10 10:00:00.123456"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "canaux": [],
+     "declencheurs": [
+      {
+       "id": 1,
+       "type": "disk",
+       "cible": "/",
+       "actif": true,
+       "seuil": 90,
+       "canal": 1,
+       "en_probleme": true,
+       "dernier_envoi": "2026-11-10 10:00:00"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "forme : courrier jeux courts",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {},
+    "options": {
+     "jours": 7,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       3,
+       1048576,
+       2,
+       1.23456,
+       2.34567
+      ]
+     ],
+     [
+      [
+       "delivered",
+       2
+      ],
+      [
+       "bounced",
+       1
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       3,
+       1048576
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 7,
+     "depuis": "2026-11-15 12:00:00",
+     "messages": 3,
+     "mo": 1.0,
+     "domaines": 2,
+     "spam_moyen": 1.23,
+     "spam_max": 2.35,
+     "statuts": {
+      "delivered": 2,
+      "bounced": 1
+     },
+     "livres": 2,
+     "echecs": 1,
+     "expediteurs": [
+      {
+       "domaine": "exemple.fr",
+       "messages": 3,
+       "mo": 1.0
+      }
+     ],
+     "erreurs": []
+    }
+   }
+  },
+  {
+   "cas": "forme : courrier jeux vides",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {},
+    "options": {
+     "jours": 7,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [],
+     [],
+     [],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 7,
+     "depuis": "2026-11-15 12:00:00",
+     "messages": 0,
+     "mo": 0.0,
+     "domaines": 0,
+     "spam_moyen": 0.0,
+     "spam_max": 0.0,
+     "statuts": {},
+     "livres": 0,
+     "echecs": 0,
+     "expediteurs": [],
+     "erreurs": []
+    }
+   }
+  },
+  {
+   "cas": "forme : courrier décimales",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {},
+    "options": {
+     "jours": 30,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": [
+     [
+      [
+       7,
+       3000000,
+       3,
+       1.23456,
+       9.87654
+      ]
+     ],
+     [
+      [
+       "delivered",
+       5
+      ],
+      [
+       "SENT",
+       1
+      ],
+      [
+       "bounced",
+       1
+      ]
+     ],
+     [
+      [
+       "a.fr",
+       7,
+       3000000
+      ]
+     ],
+     [
+      [
+       "b.fr",
+       "550",
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 30,
+     "depuis": "2026-10-23 12:00:00",
+     "messages": 7,
+     "mo": 2.86,
+     "domaines": 3,
+     "spam_moyen": 1.23,
+     "spam_max": 9.88,
+     "statuts": {
+      "delivered": 5,
+      "SENT": 1,
+      "bounced": 1
+     },
+     "livres": 6,
+     "echecs": 1,
+     "expediteurs": [
+      {
+       "domaine": "a.fr",
+       "messages": 7,
+       "mo": 2.86
+      }
+     ],
+     "erreurs": [
+      {
+       "domaine": "b.fr",
+       "code": "550",
+       "nombre": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "forme : courrier fenêtre à fractions",
+   "entree": {
+    "phase": "forme",
+    "op": "courrier_sortant",
+    "schema": {},
+    "options": {
+     "jours": "9",
+     "maintenant": "2026-11-22 12:00:00.5"
+    },
+    "jeux": [
+     [
+      [
+       1,
+       1,
+       1,
+       0,
+       0
+      ]
+     ],
+     [],
+     [],
+     []
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "jours": 9,
+     "depuis": "2026-11-13 12:00:00",
+     "messages": 1,
+     "mo": 0.0,
+     "domaines": 1,
+     "spam_moyen": 0.0,
+     "spam_max": 0.0,
+     "statuts": {},
+     "livres": 0,
+     "echecs": 0,
+     "expediteurs": [],
+     "erreurs": []
+    }
+   }
+  },
+  {
+   "cas": "forme : limites un seul jeu",
+   "entree": {
+    "phase": "forme",
+    "op": "limites",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "alice",
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       "Std"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "comptes": [
+      {
+       "compte": "alice",
+       "modele": "Std",
+       "users": 1,
+       "sites": 2,
+       "databases": 3,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      }
+     ],
+     "modeles": [],
+     "debit_sites": []
+    }
+   }
+  },
+  {
+   "cas": "forme : limites deux jeux",
+   "entree": {
+    "phase": "forme",
+    "op": "limites",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "alice",
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       "Std"
+      ]
+     ],
+     [
+      [
+       "Std",
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       "user",
+       1
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "comptes": [
+      {
+       "compte": "alice",
+       "modele": "Std",
+       "users": 1,
+       "sites": 2,
+       "databases": 3,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      }
+     ],
+     "modeles": [
+      {
+       "nom": "Std",
+       "type": "user",
+       "par_defaut": true,
+       "users": 1,
+       "sites": 2,
+       "databases": 3,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      }
+     ],
+     "debit_sites": []
+    }
+   }
+  },
+  {
+   "cas": "forme : limites valeurs nulles",
+   "entree": {
+    "phase": "forme",
+    "op": "limites",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "alice",
+       null,
+       "x",
+       "",
+       4,
+       5,
+       6,
+       7,
+       null
+      ]
+     ],
+     [
+      [
+       "Std",
+       null,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       null,
+       0
+      ]
+     ],
+     [
+      [
+       "a.fr",
+       1,
+       null,
+       null,
+       null
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "comptes": [
+      {
+       "compte": "alice",
+       "modele": "",
+       "users": 0,
+       "sites": 0,
+       "databases": 0,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      }
+     ],
+     "modeles": [
+      {
+       "nom": "Std",
+       "type": "",
+       "par_defaut": false,
+       "users": 0,
+       "sites": 2,
+       "databases": 3,
+       "dns_domains": 4,
+       "email_domains": 5,
+       "ftp_accounts": 6,
+       "sftp_accounts": 7
+      }
+     ],
+     "debit_sites": [
+      {
+       "site": "a.fr",
+       "actif": true,
+       "debit": "",
+       "valeur": 0,
+       "rafale": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "forme : comptes avancés un seul jeu",
+   "entree": {
+    "phase": "forme",
+    "op": "comptes_avances",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "a@x.fr",
+       "ROLE",
+       "2026-11-10 10:00:00.123456"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "courriel": "a@x.fr",
+      "roles": "ROLE",
+      "cree": "2026-11-10 10:00:00",
+      "acces": []
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : comptes avancés accès",
+   "entree": {
+    "phase": "forme",
+    "op": "comptes_avances",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "a@x.fr",
+       "ROLE",
+       "2026-11-10 10:00:00.123456"
+      ],
+      [
+       2,
+       "b@x.fr",
+       null,
+       null
+      ]
+     ],
+     [
+      [
+       1,
+       1,
+       0,
+       0,
+       0,
+       0,
+       "a.fr"
+      ],
+      [
+       1,
+       0,
+       1,
+       1,
+       1,
+       1,
+       "b.fr"
+      ],
+      [
+       2,
+       0,
+       0,
+       0,
+       0,
+       0,
+       ""
+      ],
+      [
+       9,
+       1,
+       1,
+       1,
+       1,
+       1,
+       "z.fr"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "courriel": "a@x.fr",
+      "roles": "ROLE",
+      "cree": "2026-11-10 10:00:00",
+      "acces": [
+       {
+        "site": "a.fr",
+        "droits": [
+         "bases"
+        ]
+       },
+       {
+        "site": "b.fr",
+        "droits": [
+         "fichiers",
+         "taches",
+         "ftp",
+         "sftp"
+        ]
+       }
+      ]
+     },
+     {
+      "id": 2,
+      "courriel": "b@x.fr",
+      "roles": "",
+      "cree": "",
+      "acces": [
+       {
+        "site": "",
+        "droits": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : alias un seul jeu",
+   "entree": {
+    "phase": "forme",
+    "op": "alias_mail",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "a@x.fr",
+       "info@x.fr",
+       "info"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "alias": [
+      {
+       "boite": "a@x.fr",
+       "alias": "info@x.fr",
+       "identifiant": "info"
+      }
+     ],
+     "redirections": []
+    }
+   }
+  },
+  {
+   "cas": "forme : alias vides ignorés",
+   "entree": {
+    "phase": "forme",
+    "op": "alias_mail",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "a@x.fr",
+       "",
+       "x"
+      ],
+      [
+       "a@x.fr",
+       "i@x.fr",
+       null
+      ]
+     ],
+     [
+      [
+       "a@x.fr",
+       ""
+      ],
+      [
+       "a@x.fr",
+       "p@y.fr"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": {
+     "alias": [
+      {
+       "boite": "a@x.fr",
+       "alias": "i@x.fr",
+       "identifiant": ""
+      }
+     ],
+     "redirections": [
+      {
+       "boite": "a@x.fr",
+       "vers": "p@y.fr"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "cas": "forme : tâches dates à fractions",
+   "entree": {
+    "phase": "forme",
+    "op": "taches",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "0",
+       "3",
+       "*",
+       "*",
+       "*",
+       "ls",
+       1,
+       "c",
+       "2026-11-10 10:00:00.123456",
+       "alice",
+       "a.fr"
+      ],
+      [
+       2,
+       "",
+       "",
+       "",
+       "",
+       "",
+       "echo --password=zz",
+       0,
+       null,
+       null,
+       "",
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "planification": "0 3 * * *",
+      "commande": "ls",
+      "actif": true,
+      "commentaire": "c",
+      "cree": "2026-11-10 10:00:00",
+      "compte": "alice",
+      "site": "a.fr"
+     },
+     {
+      "id": 2,
+      "planification": "* * * * *",
+      "commande": "echo --password=***",
+      "actif": false,
+      "commentaire": "",
+      "cree": "",
+      "compte": "",
+      "site": ""
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : journal dates à fractions",
+   "entree": {
+    "phase": "forme",
+    "op": "journal_panneau",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       "2026-11-10 10:00:00.123456",
+       "n",
+       "t",
+       "a",
+       "p",
+       "e",
+       "1.1.1.1",
+       "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "date": "2026-11-10 10:00:00",
+      "nom": "n",
+      "type": "t",
+      "action": "a",
+      "par": "p",
+      "etat": "e",
+      "ip": "1.1.1.1",
+      "detail": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : journal date nulle",
+   "entree": {
+    "phase": "forme",
+    "op": "journal_panneau",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       1,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "id": 1,
+      "date": "",
+      "nom": "",
+      "type": "",
+      "action": "",
+      "par": "",
+      "etat": "",
+      "ip": "",
+      "detail": ""
+     }
+    ]
+   }
+  },
+  {
+   "cas": "plan : courrier instant à fractions",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 7,
+     "maintenant": "2026-11-22 12:00:00.5"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "plan : courrier fenêtre texte",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": "abc",
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-15 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-15 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "plan : courrier fenêtre négative",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": -4,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-11-21 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-21 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-11-21 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-11-21 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "plan : courrier fenêtre 90",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 90,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-08-24 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-08-24 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-08-24 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-08-24 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "plan : courrier fenêtre 91",
+   "entree": {
+    "phase": "plan",
+    "op": "courrier_sortant",
+    "schema": {
+     "outbound_message": [
+      "ts",
+      "from_domain",
+      "bytes",
+      "spam_score"
+     ],
+     "outbound_rcpt_final": [
+      "rcpt_domain",
+      "final_status",
+      "final_ts",
+      "smtp_code"
+     ]
+    },
+    "options": {
+     "jours": 91,
+     "maintenant": "2026-11-22 12:00:00"
+    },
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT COUNT(*), COALESCE(SUM(bytes),0), COUNT(DISTINCT from_domain), COALESCE(AVG(spam_score),0), COALESCE(MAX(spam_score),0) FROM outbound_message WHERE ts >= '2026-08-24 12:00:00'",
+     "SELECT COALESCE(final_status,''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-08-24 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1",
+     "SELECT COALESCE(from_domain,''), COUNT(*), COALESCE(SUM(bytes),0) FROM outbound_message WHERE ts >= '2026-08-24 12:00:00' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10",
+     "SELECT COALESCE(\"rcpt_domain\",''), COALESCE(\"smtp_code\",''), COUNT(*) FROM outbound_rcpt_final WHERE final_ts >= '2026-08-24 12:00:00' AND LOWER(COALESCE(final_status,'')) NOT IN ('accepted', 'delivered', 'ok', 'sent', 'success') GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 10"
+    ]
+   }
+  },
+  {
+   "cas": "plan : limites débit sans table des sites",
+   "entree": {
+    "phase": "plan",
+    "op": "limites",
+    "schema": {
+     "limits": [
+      "id",
+      "owner_id",
+      "template_id",
+      "users",
+      "sites",
+      "databases",
+      "dns_domains",
+      "email_domains",
+      "ftp_accounts",
+      "sftp_accounts"
+     ],
+     "site_settings": [
+      "id",
+      "site_id",
+      "req_limit",
+      "req_limit_rate",
+      "req_limit_value",
+      "burst"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT '', COALESCE(l.\"users\",0), COALESCE(l.\"sites\",0), COALESCE(l.\"databases\",0), COALESCE(l.\"dns_domains\",0), COALESCE(l.\"email_domains\",0), COALESCE(l.\"ftp_accounts\",0), COALESCE(l.\"sftp_accounts\",0), '' FROM limits l   ORDER BY 1",
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "cas": "plan : limites débit sans colonne du site",
+   "entree": {
+    "phase": "plan",
+    "op": "limites",
+    "schema": {
+     "limits": [
+      "id"
+     ],
+     "site_settings": [
+      "id",
+      "req_limit"
+     ],
+     "site": [
+      "id",
+      "domain"
+     ]
+    },
+    "options": {},
+    "jeux": []
+   },
+   "sortie": {
+    "requetes": [
+     "SELECT '', 0, 0, 0, 0, 0, 0, 0, '' FROM limits l   ORDER BY 1",
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "cas": "forme : utilisateurs quotas décimaux et nuls",
+   "entree": {
+    "phase": "forme",
+    "op": "utilisateurs",
+    "schema": {
+     "panel_account": [
+      "id",
+      "username",
+      "home_dir",
+      "status",
+      "roles",
+      "ssh_access",
+      "quota_value",
+      "restore_email",
+      "created_at"
+     ]
+    },
+    "options": {},
+    "jeux": [
+     [
+      [
+       "alice",
+       "/h",
+       "active",
+       "ROLE_USER",
+       1,
+       1234567890,
+       "a@x.fr",
+       "2025-01-02 03:04:05.678",
+       3,
+       2
+      ],
+      [
+       "bob",
+       null,
+       null,
+       null,
+       0,
+       null,
+       null,
+       null,
+       0,
+       0
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "compte": "alice",
+      "dossier": "/h",
+      "statut": "active",
+      "roles": "ROLE_USER",
+      "ssh": true,
+      "quota_go": 1.15,
+      "courriel": "a@x.fr",
+      "cree": "2025-01-02 03:04:05",
+      "sites": 3,
+      "bases": 2
+     },
+     {
+      "compte": "bob",
+      "dossier": "",
+      "statut": "active",
+      "roles": "",
+      "ssh": false,
+      "quota_go": null,
+      "courriel": "",
+      "cree": "",
+      "sites": 0,
+      "bases": 0
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : mail quotas décimaux et nuls",
+   "entree": {
+    "phase": "forme",
+    "op": "mail",
+    "schema": {},
+    "options": {},
+    "jeux": [
+     [
+      [
+       "a@x.fr",
+       1234567,
+       7654321,
+       1,
+       "x.fr"
+      ],
+      [
+       "b@x.fr",
+       null,
+       null,
+       0,
+       ""
+      ],
+      [
+       "c@y.fr",
+       1073741824,
+       5242880,
+       "1",
+       ""
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "adresse": "a@x.fr",
+      "domaine": "x.fr",
+      "quota_mo": 1.2,
+      "utilise_mo": 7.3,
+      "statut": "active"
+     },
+     {
+      "adresse": "b@x.fr",
+      "domaine": "x.fr",
+      "quota_mo": 0.0,
+      "utilise_mo": 0.0,
+      "statut": "suspendue"
+     },
+     {
+      "adresse": "c@y.fr",
+      "domaine": "y.fr",
+      "quota_mo": 1024.0,
+      "utilise_mo": 5.0,
+      "statut": "active"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "forme : sites instant à fractions",
+   "entree": {
+    "phase": "forme",
+    "op": "sites",
+    "schema": {
+     "site": [
+      "id",
+      "domain"
+     ],
+     "certificate": [
+      "id",
+      "expired_at"
+     ],
+     "website_backends": [
+      "id",
+      "frontend_id",
+      "handler",
+      "handler_version",
+      "main"
+     ],
+     "site_stats": [
+      "site_id",
+      "error_count",
+      "status_code",
+      "size",
+      "databases_size"
+     ]
+    },
+    "options": {
+     "seuil": 30,
+     "maintenant": "2026-10-17 12:00:00.123456"
+    },
+    "jeux": [
+     [
+      [
+       "exemple.fr",
+       "alice",
+       "active",
+       5,
+       "2026-12-01 00:00:00"
+      ],
+      [
+       "www.autre.org",
+       "bob",
+       "active",
+       null,
+       ""
+      ],
+      [
+       "_",
+       "x",
+       "",
+       0,
+       ""
+      ],
+      [
+       "*.joker.fr",
+       "x",
+       "",
+       1,
+       ""
+      ],
+      [
+       "proche.fr",
+       "alice",
+       "",
+       7,
+       "2026-10-20"
+      ],
+      [
+       "echu.fr",
+       "alice",
+       "",
+       8,
+       "2026-10-10"
+      ],
+      [
+       "inconnu.fr",
+       "alice",
+       "",
+       9,
+       "pas une date"
+      ],
+      [
+       "zero.fr",
+       "alice",
+       "",
+       "0",
+       ""
+      ],
+      [
+       "pile.fr",
+       "a",
+       "",
+       3,
+       "2026-10-17"
+      ],
+      [
+       "sous.domaine.exemple.fr",
+       "alice",
+       "",
+       5,
+       "2026-11-16"
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       "php_fpm",
+       "83"
+      ],
+      [
+       "exemple.fr",
+       "autre",
+       "74"
+      ],
+      [
+       "www.autre.org",
+       "apache",
+       "8.1"
+      ],
+      [
+       "proche.fr",
+       "",
+       ""
+      ],
+      [
+       "echu.fr",
+       "php_fpm",
+       "abc"
+      ]
+     ],
+     [
+      [
+       "exemple.fr",
+       3,
+       200,
+       10485760,
+       5242880
+      ],
+      [
+       "www.autre.org",
+       0,
+       0,
+       null,
+       null
+      ],
+      [
+       null,
+       1,
+       1,
+       1,
+       1
+      ],
+      [
+       "proche.fr",
+       null,
+       500,
+       "x",
+       "y"
+      ]
+     ]
+    ]
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "domaine": "exemple.fr",
+      "proprietaire": "alice",
+      "statut": "active",
+      "ssl": {
+       "etat": "actif",
+       "jours": 45,
+       "echeance": "2026-12-01"
+      },
+      "gestionnaire": "php_fpm",
+      "php": "8.3",
+      "erreurs": 3,
+      "code_http": 200,
+      "fichiers_mo": 10.0,
+      "bases_mo": 5.0
+     },
+     {
+      "domaine": "www.autre.org",
+      "proprietaire": "bob",
+      "statut": "active",
+      "ssl": {
+       "etat": "aucun",
+       "jours": null,
+       "echeance": ""
+      },
+      "gestionnaire": "apache",
+      "php": "8.1",
+      "erreurs": 0,
+      "code_http": 0,
+      "fichiers_mo": 0.0,
+      "bases_mo": 0.0
+     },
+     {
+      "domaine": "proche.fr",
+      "proprietaire": "alice",
+      "statut": "",
+      "ssl": {
+       "etat": "proche",
+       "jours": 3,
+       "echeance": "2026-10-20"
+      },
+      "gestionnaire": "",
+      "php": "",
+      "erreurs": null,
+      "code_http": 500,
+      "fichiers_mo": 0.0,
+      "bases_mo": 0.0
+     },
+     {
+      "domaine": "echu.fr",
+      "proprietaire": "alice",
+      "statut": "",
+      "ssl": {
+       "etat": "echu",
+       "jours": -7,
+       "echeance": "2026-10-10"
+      },
+      "gestionnaire": "php_fpm",
+      "php": ""
+     },
+     {
+      "domaine": "inconnu.fr",
+      "proprietaire": "alice",
+      "statut": "",
+      "ssl": {
+       "etat": "inconnu",
+       "jours": null,
+       "echeance": ""
+      },
+      "gestionnaire": "",
+      "php": ""
+     },
+     {
+      "domaine": "zero.fr",
+      "proprietaire": "alice",
+      "statut": "",
+      "ssl": {
+       "etat": "aucun",
+       "jours": null,
+       "echeance": ""
+      },
+      "gestionnaire": "",
+      "php": ""
+     },
+     {
+      "domaine": "pile.fr",
+      "proprietaire": "a",
+      "statut": "",
+      "ssl": {
+       "etat": "echu",
+       "jours": 0,
+       "echeance": "2026-10-17"
+      },
+      "gestionnaire": "",
+      "php": ""
+     },
+     {
+      "domaine": "sous.domaine.exemple.fr",
+      "proprietaire": "alice",
+      "statut": "",
+      "ssl": {
+       "etat": "proche",
+       "jours": 30,
+       "echeance": "2026-11-16"
+      },
+      "gestionnaire": "",
+      "php": ""
+     }
+    ]
+   }
   }
  ]
 }
