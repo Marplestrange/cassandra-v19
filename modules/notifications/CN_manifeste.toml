@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : notifications
 # ZONE       : CN
-# VERSION CN : 0.4.0  #65c208
+# VERSION CN : 0.4.0  #ef46a6
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Le Centre de notifications : ce qui mérite l'attention de quelqu'un. Une notification ouverte par clé (elle se répète, elle ne s'empile pas), lue et prise en compte PAR PERSONNE, cloisonnée par compte, qui se referme seule quand la cause disparaît.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.4.0 empreinte=65c208 ▼▼▼
+# ▼▼▼ BORNE CN version=0.4.0 empreinte=ef46a6 ▼▼▼
 [module]
 id = "notifications"
 nom = "Notifications"
@@ -233,6 +233,10 @@ droits = true
 introspection = true
 secrets = true
 lectures = true          # une seule : « canaux.portes », pour dire à la personne ce qui est branché pour elle
+[[capacites]]
+id = "webhook_adresse"
+libelle = "L'adresse du webhook de la machine, pour le moteur des canaux seul (jamais un compte) : elle ne se passe pas en argument d'un acte"
+risque = "lecture"
 # ▲▲▲ FIN BORNE CN ▲▲▲
 
 # ═══ EXPLICATIF CN / EC ═══════════════════════════════════════════════════════

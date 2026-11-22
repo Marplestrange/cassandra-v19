@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : notifications
 # ZONE       : CN
-# VERSION CN : 0.4.0  #0c4114
+# VERSION CN : 0.4.0  #53906f
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Le Centre de notifications, portée de la V18 (notif, notif_resoudre, notif_vu, notif_acquitter, _nt_filtre_dest, _nt_expiration).
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.4.0 empreinte=0c4114 ▼▼▼
+# ▼▼▼ BORNE CN version=0.4.0 empreinte=53906f ▼▼▼
 """Le Centre de notifications, portée de la V18 (notif, notif_resoudre, notif_vu, notif_acquitter, _nt_filtre_dest, _nt_expiration).
 
 Ce qui change, et pourquoi :
@@ -482,6 +482,12 @@ def brancher(ctx):
         return {"connue": True, "id": r["id"], "source": r["source"], "niveau": r["niveau"], "titre": r["titre"], "corps": r["corps"], "sujet": r["sujet"], "nature": r["nature"],
                 "n": r["n"], "resolue": bool(r["resolue"]), "grace_min": GRACE_MIN, "destinataires": plan}
 
+    def webhook_adresse(c):
+        """L'adresse du webhook de la machine, pour le moteur des canaux et pour lui seul : elle ne se passe jamais en argument d'un acte (le journal la garderait)."""
+        if c.compte != "noyau":
+            raise PermissionError("réservée au moteur des canaux")
+        return webhook_lu()
+
     def portes_des_canaux():
         """Ce que le module des canaux sait porter pour le compte qui agit (None s'il n'est pas actif). Ce module-ci ne connaît aucun canal : il le demande."""
         try:
@@ -506,9 +512,11 @@ def brancher(ctx):
         p = portes_des_canaux() or {}
         tg = p.get("telegram") or {}
         faits = essais()
-        if tg.get("essai"):                                                # le sort d'un essai Telegram est celui que le moteur des canaux a constaté, pas ce qu'on a espéré en le lançant
-            faits["telegram"] = tg["essai"]
-        canaux = {"mail": {"declare": False}, "telegram": {"declare": bool(tg.get("declare")), "detail": str(tg.get("detail") or "")}, "cloche": {"declare": True}, "essais": faits,
+        for nom_canal in ("telegram", "mail", "webhook"):
+            if (p.get(nom_canal) or {}).get("essai"):                       # le sort d'un essai est celui que le moteur des canaux a constaté, pas ce qu'on a espéré en le lançant
+                faits[nom_canal] = p[nom_canal]["essai"]
+        ml = p.get("mail") or {}
+        canaux = {"mail": {"declare": bool(ml.get("declare")), "detail": str(ml.get("detail") or "")}, "telegram": {"declare": bool(tg.get("declare")), "detail": str(tg.get("detail") or "")}, "cloche": {"declare": True}, "essais": faits,
                   "webhook": webhook_lu() if admin else {"declare": False},
                   "portes": str(p.get("portes") or "seule la cloche reçoit : le module des canaux n'est pas actif, la politique est enregistrée pour lui")}
         return {"moi": politique_de(compte) if perso else {k: list(v) for k, v in DEFAUT.items()}, "machine": politique_de(MACHINE), "defaut": DEFAUT,
@@ -556,18 +564,25 @@ def brancher(ctx):
         compte = (c.compte or "").strip().lower()
         canal = canal if canal in CANAUX else "cloche"
         ok, detail, nid = False, "", None
-        if canal == "telegram":
+        if canal in ("telegram", "mail", "webhook"):
+            nom = {"telegram": "Telegram", "mail": "le courriel", "webhook": "le webhook"}[canal]
             if not compte or compte in SYSTEME:
-                raise ValueError("l'essai de Telegram s'adresse à une personne")
-            tg = (portes_des_canaux() or {}).get("telegram") or {}
-            if not tg.get("declare"):
-                detail = str(tg.get("detail") or "le module des canaux n'est pas actif : rien ne part vers Telegram")
+                raise ValueError("l'essai de %s s'adresse à une personne" % nom)
+            porte = (portes_des_canaux() or {}).get(canal) or {}
+            if canal == "webhook":
+                if not (est_admin(compte)):
+                    raise PermissionError("le webhook de la machine est réservé à un administrateur")
+                wh = webhook_lu()
+                porte = {"declare": bool(wh["declare"]) and portes_des_canaux() is not None,
+                         "detail": "le module des canaux n'est pas actif : rien ne part" if portes_des_canaux() is None else "aucune adresse de webhook n'est enregistrée, ou il est éteint"}
+            if not porte.get("declare"):
+                detail = str(porte.get("detail") or "le module des canaux n'est pas actif : rien ne part vers %s" % nom)
             else:
                 titre = "Essai — cette notification vient des réglages"
-                r = ecrire_notif("systeme", "info", titre, "Émise par %s pour vérifier que Telegram reçoit. Acquittez-la, elle n'a aucune autre raison d'exister." % compte,
-                                 "essai:telegram:%s:%d" % (compte, int(time.time() * 1000)), "essai", "evenement", [compte], compte, "essai")      # une clé neuve à chaque essai : une notification déjà ouverte ne se redit pas
-                dire_emise(r, "systeme", "info", titre, [compte], "evenement", essai="telegram")
-                ok, detail, nid = True, "ligne #%s confiée au moteur des canaux : elle arrive sur Telegram en une minute environ, et son sort s'écrit ici" % r["id"], r["id"]
+                r = ecrire_notif("systeme", "info", titre, "Émise par %s pour vérifier que %s reçoit. Acquittez-la, elle n'a aucune autre raison d'exister." % (compte, nom),
+                                 "essai:%s:%s:%d" % (canal, compte, int(time.time() * 1000)), "essai", "evenement", [compte], compte, "essai")      # une clé neuve à chaque essai : une notification déjà ouverte ne se redit pas
+                dire_emise(r, "systeme", "info", titre, [compte], "evenement", essai=canal)
+                ok, detail, nid = True, "ligne #%s confiée au moteur des canaux : elle arrive en une minute environ, et son sort s'écrit ici" % r["id"], r["id"]
         elif canal == "cloche":
             if not compte or compte in SYSTEME:
                 raise ValueError("l'essai de la cloche s'adresse à une personne")
@@ -576,9 +591,6 @@ def brancher(ctx):
                              "essai:%s" % compte, "essai", "evenement", [compte], compte, "essai")
             dire_emise(r, "systeme", "info", titre, [compte], "evenement")
             ok, detail, nid = True, "ligne #%s" % r["id"], r["id"]
-        else:
-            detail = ("le courriel n'envoie pas encore : il manque à l'instance un serveur d'envoi qui ne soit pas la boîte d'une personne" if canal == "mail"
-                      else "le webhook n'envoie pas encore : son adresse est enregistrée, il lui manque le moteur qui poste")
         db.ecrire("INSERT INTO notif_essais(canal, ts, ok, detail) VALUES(?,?,?,?) ON CONFLICT(canal) DO UPDATE SET ts=excluded.ts, ok=excluded.ok, detail=excluded.detail", (canal, time.time(), 1 if ok else 0, detail))
         return {"ok": ok, "canal": canal, "detail": detail, "notif": nid, "repete": bool(nid) and r["repete"]}
 
@@ -602,6 +614,7 @@ def brancher(ctx):
     ctx.implementer("supprimer", supprimer, prouver_supprimee, defaire_supprimee)
     ctx.implementer("politique", politique)
     ctx.implementer("livraison", livraison)
+    ctx.implementer("webhook_adresse", webhook_adresse)
     ctx.implementer("sources", sources)
     ctx.implementer("prefs", prefs, prouver_prefs, defaire_prefs)
     ctx.implementer("politique_ecrire", politique_ecrire, prouver_politique, defaire_politique)

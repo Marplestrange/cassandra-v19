@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : canaux
 # ZONE       : CN
-# VERSION CN : 0.2.0  #0faa32
+# VERSION CN : 0.2.0  #388875
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Les canaux : porter une notification hors de la cloche (Telegram), et le miroir Telegram.
 # MÉTHODE    : une file en base ; un moteur sur événement y range, un moteur périodique sous le compte « noyau » demande la politique à notifications puis porte
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.2.0 empreinte=0faa32 ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.0 empreinte=388875 ▼▼▼
 """Les canaux : porter une notification hors de la cloche, et le miroir Telegram.
 
 La livraison, et pourquoi elle est faite ainsi :
@@ -31,17 +31,31 @@ Le miroir, porté de la V18 (`tg_miroir_*`), avec sa leçon :
   - il est ÉTEINT PAR DÉFAUT, et c'est délibéré : relier Telegram pour recevoir des alertes n'est pas consentir à y voir surgir ses conversations — deux
     usages du même canal, et confondre les deux enverrait chez un tiers ce que personne n'y a mis.
 
-Différé proprement : la connexion MTProto/Telethon et la session (qui ne vit QUE dans le coffre, jamais dans la base), le courriel et le webhook.
+Le courriel et le webhook portent comme Telegram, par une porte réservée à ce moteur (« porter_courriel », « porter_webhook ») : le journal, la preuve et le frein
+« envois » de l'exécuteur s'appliquent. Le courriel part du serveur d'envoi de l'INSTANCE (réglages smtp_*, jamais la boîte d'une personne) vers l'adresse du compte ;
+le webhook est UN seul point d'arrivée pour la machine : une notification n'y part qu'une fois, quel que soit le nombre de ses destinataires, et son adresse ne
+quitte pas notifications (elle est lue par la porte, jamais passée en argument donc jamais journalisée).
+
+Différé proprement : la connexion MTProto/Telethon et la session (qui ne vit QUE dans le coffre, jamais dans la base).
 """
 from __future__ import annotations
 
+import json
+import re
+import smtplib
 import time
+import urllib.error
+import urllib.request
+from email.message import EmailMessage
 
 SYSTEME = ("cassandra", "itare", "noyau", "operateur")
 LIBELLES = {"critique": "Critique", "avoir": "À voir", "info": "Information"}
-LIVRE = ("telegram",)                 # les canaux que ce module sait porter ; les autres disent ce qu'il leur manque
-MANQUE = {"mail": "il manque à l'instance un serveur d'envoi qui ne soit pas la boîte d'une personne",
-          "webhook": "son adresse est enregistrée, il lui manque le moteur qui poste"}
+LIVRE = ("telegram", "mail", "webhook")           # les canaux que ce module sait porter
+TOUS = "*"                                        # le « destinataire » d'une livraison de webhook : un seul point d'arrivée pour la machine
+EMAIL = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
+BOUCLE_LOCALE = ("127.0.0.1", "localhost", "::1")
+MANQUE = {"mail": "il manque à l'instance un serveur d'envoi (réglages « Canaux › serveur d'envoi ») qui ne soit pas la boîte d'une personne",
+          "webhook": "l'administrateur n'a enregistré aucune adresse de webhook (ou il est éteint)"}
 TENTATIVES_MAX = 3
 RETENTE_S = (60, 300)                 # l'attente après le premier refus de Telegram, puis après le deuxième
 RETENUE_S = 300                       # ce qu'on attend avant de redemander quand le noyau refuse (gel, crise) ou que notifications ne répond pas
@@ -95,6 +109,94 @@ def brancher(ctx):
                   "ON CONFLICT(compte) DO UPDATE SET miroir=excluded.miroir",
                   (res["compte"], 1 if res["avant"] else 0))
 
+    # ------------------------------------------------------------------ les deux portes (le moteur seul)
+    def reserve(c):
+        return c.compte == "noyau" and c.appelant == "canaux"
+
+    def smtp_regle():
+        return str(ctx.reglage("smtp_hote", "") or "").strip()
+
+    def porter_courriel(c, compte="", sujet="", texte=""):
+        """Un courriel de notification, du serveur d'envoi de l'instance vers l'ADRESSE du compte (le compte est son adresse). Un résultat, jamais une exception."""
+        if not reserve(c):
+            return {"ok": False, "cause": "reserve", "erreur": "réservée au moteur des canaux"}
+        a = str(compte or "").strip().lower()
+        if not EMAIL.match(a):
+            return {"ok": False, "cause": "sans-destinataire", "erreur": "ce compte n'a pas d'adresse courriel : « %s »" % a[:60]}
+        hote = smtp_regle()
+        if not hote:
+            return {"ok": False, "cause": "sans-serveur", "erreur": "aucun serveur d'envoi n'est réglé pour l'instance (Canaux › serveur d'envoi)"}
+        ident = str(ctx.reglage("smtp_identifiant", "") or "").strip()
+        mdp = str(ctx.reglage("smtp_mot_de_passe", "") or "")
+        exped = str(ctx.reglage("smtp_expediteur", "") or "").strip() or (ident if EMAIL.match(ident) else "")
+        if not EMAIL.match(exped):
+            return {"ok": False, "cause": "sans-serveur", "erreur": "aucune adresse d'expédition (réglage « Canaux › adresse d'expédition »)"}
+        try:
+            port = int(ctx.reglage("smtp_port", "") or 587)
+        except (TypeError, ValueError):
+            port = 587
+        m = EmailMessage()
+        m["From"], m["To"], m["Subject"] = "Cassandra <%s>" % exped, a, str(sujet or "Notification")[:200].replace("\n", " ")
+        m["Auto-Submitted"] = "auto-generated"
+        m.set_content(str(texte or "")[:20000])
+        try:
+            if port == 465:
+                srv, tls = smtplib.SMTP_SSL(hote, port, timeout=20), False
+            else:
+                srv, tls = smtplib.SMTP(hote, port, timeout=20), hote not in BOUCLE_LOCALE
+            with srv as s_:
+                if tls:
+                    s_.starttls()
+                if ident and mdp:
+                    if not tls and port != 465 and hote not in BOUCLE_LOCALE:
+                        return {"ok": False, "cause": "refus", "erreur": "le serveur d'envoi n'est pas chiffré : le mot de passe ne lui est pas présenté"}
+                    s_.login(ident, mdp)
+                s_.send_message(m, from_addr=exped, to_addrs=[a])
+        except Exception as ex:
+            return {"ok": False, "cause": "refus", "erreur": str(ex).replace(mdp or "\0", "***")[:200]}
+        return {"ok": True, "compte": a}
+
+    def corps_webhook(modele, p, texte):
+        def j(v):
+            return json.dumps(str(v), ensure_ascii=False)[1:-1]
+        champs = {"texte": texte, "titre": p.get("titre") or "", "corps": str(p.get("corps") or "")[:1500], "niveau": p.get("niveau") or "", "source": p.get("source") or ""}
+        if modele.strip():
+            out = modele
+            for k, v in champs.items():
+                out = out.replace("{%s}" % k, j(v))
+            return out.encode("utf-8")
+        return json.dumps(dict(champs, text=texte), ensure_ascii=False).encode("utf-8")
+
+    def porter_webhook(c, texte="", titre="", corps="", niveau="", source=""):
+        """Poste la notification à l'adresse de la machine. L'adresse est lue ici, par la porte de notifications : elle ne passe jamais en argument."""
+        if not reserve(c):
+            return {"ok": False, "cause": "reserve", "erreur": "réservée au moteur des canaux"}
+        try:
+            w = ctx.executer_lecture("notifications.webhook_adresse") or {}
+        except PermissionError:
+            return {"ok": False, "cause": "sans-destinataire", "erreur": "le module des notifications ne répond pas"}
+        if not w.get("declare") or not w.get("url"):
+            return {"ok": False, "cause": "sans-destinataire", "erreur": MANQUE["webhook"]}
+        url = str(w["url"])
+        req = urllib.request.Request(url, data=corps_webhook(str(w.get("modele") or ""), {"titre": titre, "corps": corps, "niveau": niveau, "source": source}, str(texte or "")),
+                                     headers={"Content-Type": "application/json", "User-Agent": "Cassandra-canaux"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                code = r.status
+        except urllib.error.HTTPError as ex:
+            code = ex.code
+        except Exception as ex:
+            return {"ok": False, "cause": "refus", "erreur": str(ex).replace(url, "***")[:200]}
+        if 200 <= code < 300:
+            return {"ok": True, "code": code}
+        return {"ok": False, "cause": "refus", "erreur": "le webhook a répondu HTTP %d" % code}
+
+    def prouver_porte(c, res):
+        return bool(res.get("ok")) or bool(res.get("erreur"))
+
+    def defaire_porte(c, res):
+        return None                 # un courriel ou un message parti ne se rappelle pas
+
     # ------------------------------------------------------------------ la file
     def ranger(notif, niveau, compte, canal, essai, cree):
         """Une ligne par notification, niveau, destinataire et canal : la base refuse le doublon, c'est elle qui garantit qu'on ne sonne pas deux fois."""
@@ -121,7 +223,7 @@ def brancher(ctx):
         if d.get("essai"):
             dests = [str(x) for x in (d.get("destinataires") or [])]
             if d["essai"] in LIVRE and len(dests) == 1 and dests[0] not in SYSTEME and dests[0] != "admins":
-                ranger(nid, niveau, dests[0], d["essai"], True, time.time())
+                ranger(nid, niveau, TOUS if d["essai"] == "webhook" else dests[0], d["essai"], True, time.time())
             return
         ranger(nid, niveau, "", "", False, time.time())
 
@@ -151,25 +253,32 @@ def brancher(ctx):
                   (n, time.time() + RETENTE_S[min(n, len(RETENTE_S)) - 1], str(motif or "")[:300], time.time(), l["id"]))
 
     def porter(l, p):
+        texte = composer(p)
+        if l["canal"] == "mail":
+            cible, args = "canaux.porter_courriel", {"compte": l["compte"], "sujet": "[%s] %s" % (LIBELLES.get(p.get("niveau"), "À voir"), p.get("titre") or ""), "texte": texte}
+        elif l["canal"] == "webhook":
+            cible, args = "canaux.porter_webhook", {"texte": texte, "titre": p.get("titre") or "", "corps": str(p.get("corps") or "")[:1500], "niveau": p.get("niveau") or "", "source": p.get("source") or ""}
+        else:
+            cible, args = "telegram.prevenir", {"compte": l["compte"], "texte": texte}
         try:
-            r = ctx.agir("telegram.prevenir", {"compte": l["compte"], "texte": composer(p)}, acteur="cassandra")
+            r = ctx.agir(cible, args, acteur="cassandra")
         except Exception as ex:
             r = {"statut": "echec", "erreur": str(ex)}
         statut, res = r.get("statut"), (r.get("resultat") or {})
         if statut == "faite" and res.get("ok"):
             clore(l, "livree")
-            ctx.emettre("livraison.faite", objet=("livraison", l["id"]), compte=l["compte"],
+            ctx.emettre("livraison.faite", objet=("livraison", l["id"]), compte=l["compte"] if l["compte"] != TOUS else "",
                         donnees={"notif": l["notif"], "compte": l["compte"], "canal": l["canal"], "essai": bool(l["est_essai"])})
-        elif statut == "faite" and res.get("cause") in ("sans-robot", "sans-destinataire"):
-            clore(l, "tue", res.get("erreur") or res.get("cause"))                  # pas une panne : ce compte n'a pas (ou pas fini de brancher) son robot
+        elif statut == "faite" and res.get("cause") in ("sans-robot", "sans-destinataire", "sans-serveur"):
+            clore(l, "tue", res.get("erreur") or res.get("cause"))                  # pas une panne : ce canal n'est pas (ou pas fini d'être) branché
         elif statut == "faite":
-            echouer(l, res.get("erreur") or res.get("cause") or "Telegram a refusé")
+            echouer(l, res.get("erreur") or res.get("cause") or "le canal a refusé")
         elif statut == "refuse" and ("inconnue" in str(r.get("raison")) or "désactivé" in str(r.get("raison"))):
-            clore(l, "tue", "le module Robot Telegram n'est pas actif")
-        elif statut == "refuse":                                                    # le noyau retient (crise, envois coupés entre-temps) : ce n'est pas un échec de Telegram
+            clore(l, "tue", "le module du canal n'est pas actif")
+        elif statut == "refuse":                                                    # le noyau retient (crise, envois coupés entre-temps) : ce n'est pas un échec du canal
             retenir(l, time.time() + RETENUE_S, r.get("raison"))
         elif statut == "racontee":
-            echouer(l, "le palier de « telegram.prevenir » est redescendu à « raconter » : remettez-le en « auto » (Autonomie des modules)")
+            echouer(l, "le palier de « %s » est redescendu à « raconter » : remettez-le en « auto » (Autonomie des modules)" % cible)
         else:
             echouer(l, r.get("erreur") or r.get("motif") or statut or "l'acte n'a pas abouti")
 
@@ -197,7 +306,9 @@ def brancher(ctx):
             if p.get("connue") and not p.get("resolue"):
                 for d in p.get("destinataires") or []:
                     for canal in d.get("canaux") or []:
-                        if canal in LIVRE:
+                        if canal == "webhook":
+                            ranger(l["notif"], l["niveau"], TOUS, "webhook", False, l["cree"])        # un seul point d'arrivée : une fois, pas une par destinataire
+                        elif canal in LIVRE and (canal != "mail" or smtp_regle()):      # sans serveur d'envoi réglé le courriel ne se range pas : l'écran des réglages dit déjà ce qui manque
                             ranger(l["notif"], l["niveau"], d["compte"], canal, False, l["cree"])
             db.ecrire("DELETE FROM canal_livraisons WHERE id=?", (l["id"],))
         for l in db.lire("SELECT * FROM canal_livraisons WHERE etat='attente' AND compte!='' AND pas_avant<=? ORDER BY id LIMIT 300", (now,)):
@@ -210,6 +321,21 @@ def brancher(ctx):
                 clore(l, "tue", "résolue ou retirée avant l'envoi")
             elif l["est_essai"]:                                                    # un essai ne regarde ni la politique ni les heures calmes : la personne vient de le demander
                 porter(l, p)
+            elif l["canal"] == "webhook":                                           # la machine : elle part tant qu'UN destinataire la veut, que rien ne le retient et que la grâce est passée
+                voulus = [x for x in p.get("destinataires") or [] if "webhook" in (x.get("canaux") or [])]
+                libres = [x for x in voulus if not x.get("sourdine") and not x.get("lu") and float(x.get("calme_jusqua") or 0) <= now]
+                if not voulus:
+                    clore(l, "tue", "la politique ne demande plus le webhook")
+                elif not libres:
+                    attente = [float(x["calme_jusqua"]) for x in voulus if float(x.get("calme_jusqua") or 0) > now]
+                    if attente:
+                        retenir(l, min(attente), "heures calmes : il part à leur fin")
+                    else:
+                        clore(l, "tue", "sourdine posée ou déjà lue dans la cloche")
+                elif now < ne + float(p.get("grace_min") or 0) * 60:
+                    retenir(l, ne + float(p["grace_min"]) * 60, "grâce du démarrage : il part s'il tient encore")
+                else:
+                    porter(l, p)
             else:
                 d = next((x for x in p.get("destinataires") or [] if x.get("compte") == l["compte"]), None)
                 if d is None or l["canal"] not in (d.get("canaux") or []):
@@ -252,8 +378,20 @@ def brancher(ctx):
                 tg["essai"] = {"ts": quand(r[0]["maj"]), "ok": r[0]["etat"] == "livree",
                                "detail": {"livree": "arrivé sur Telegram", "attente": r[0]["motif"] or "confié au moteur, il part en une minute environ"}.get(r[0]["etat"], r[0]["motif"])}
         phrase = ("Telegram porte vos notifications (%s)" % tg["detail"] if tg["declare"] else "Telegram portera vos notifications quand il sera prêt (%s)" % tg["detail"])
-        return {"telegram": tg, "mail": {"livre": False, "declare": False, "manque": MANQUE["mail"]}, "webhook": {"livre": False, "declare": False, "manque": MANQUE["webhook"]},
-                "portes": phrase + " ; le courriel et le webhook n'envoient pas encore, la politique est enregistrée pour eux"}
+        ml = {"livre": True, "declare": bool(smtp_regle()) and bool(EMAIL.match(compte or "")), "detail": ""}
+        ml["detail"] = ("par le serveur d'envoi de l'instance, à %s" % compte if ml["declare"]
+                        else (MANQUE["mail"] if not smtp_regle() else "votre compte n'est pas une adresse courriel"))
+        r = db.lire("SELECT etat, motif, maj FROM canal_livraisons WHERE compte=? AND canal='mail' AND est_essai=1 ORDER BY id DESC LIMIT 1", (compte,)) if compte else []
+        if r:
+            ml["essai"] = {"ts": quand(r[0]["maj"]), "ok": r[0]["etat"] == "livree",
+                           "detail": {"livree": "arrivé dans votre boîte", "attente": r[0]["motif"] or "confié au moteur, il part en une minute environ"}.get(r[0]["etat"], r[0]["motif"])}
+        wh = {"livre": True, "declare": False, "detail": "un point d'arrivée pour la machine, réglé par l'administrateur (réglages des notifications)"}
+        r = db.lire("SELECT etat, motif, maj FROM canal_livraisons WHERE canal='webhook' AND est_essai=1 ORDER BY id DESC LIMIT 1")
+        if r and compte and (ctx.est_admin(compte) or compte in SYSTEME):
+            wh["essai"] = {"ts": quand(r[0]["maj"]), "ok": r[0]["etat"] == "livree",
+                           "detail": {"livree": "reçu par le webhook", "attente": r[0]["motif"] or "confié au moteur, il part en une minute environ"}.get(r[0]["etat"], r[0]["motif"])}
+        return {"telegram": tg, "mail": ml, "webhook": wh,
+                "portes": phrase + " ; le courriel part du serveur d'envoi de l'instance et le webhook vers l'adresse que l'administrateur a enregistrée"}
 
     def livraisons(c, limite=50):
         """Ce qui est parti, ce qui attend et pourquoi, ce qui a échoué : les miennes, ou toutes pour un administrateur."""
@@ -273,6 +411,8 @@ def brancher(ctx):
     ctx.moteur("livrer", livrer)
     for cid, f in (("etat", etat), ("miroir", miroir), ("connecter", connecter), ("portes", portes), ("livraisons", livraisons)):
         ctx.implementer(cid, f)
+    ctx.implementer("porter_courriel", porter_courriel, prouver_porte, defaire_porte, simuler=lambda x, compte="", **_: "enverrait un courriel de notification à %s" % (compte or "ce compte"))
+    ctx.implementer("porter_webhook", porter_webhook, prouver_porte, defaire_porte, simuler=lambda x, **_: "posterait la notification au webhook de la machine")
     ctx.implementer("miroir_ecrire", miroir_ecrire, prouver_miroir, defaire_miroir,
                     simuler=lambda x, actif=False, **_: "allumerait le miroir Telegram" if actif else "éteindrait le miroir Telegram")
 # ▲▲▲ FIN BORNE CN ▲▲▲

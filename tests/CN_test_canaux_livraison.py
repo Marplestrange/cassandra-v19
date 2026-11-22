@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #3a3dae
+# VERSION CN : 0.1.0  #6b22d8
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs de la livraison des notifications par les canaux : du constat au message Telegram, avec le vrai noyau et un faux Telegram.
 # MÉTHODE    : les vrais modules notifications, canaux et telegram ; l'heure est décalée pour franchir la grâce du démarrage et les heures calmes
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=3a3dae ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=6b22d8 ▼▼▼
 """Bancs de la livraison : un constat devient une notification, le moteur des canaux demande la politique du destinataire à notifications, et le robot Telegram de
 CE destinataire la porte. Le vrai noyau, les vrais modules ; seul Telegram est faux (celui des bancs du module telegram). L'heure est décalée (jamais attendue)
 pour franchir la grâce du démarrage, la fin des heures calmes et les retentes."""
@@ -321,7 +321,7 @@ class Portes(Monde):
         p = self.s("notifications.politique")["canaux"]
         self.assertTrue(p["telegram"]["declare"])
         self.assertIn("Telegram porte vos notifications", p["portes"])
-        self.assertIn("le courriel et le webhook n'envoient pas encore", p["portes"])
+        self.assertIn("le courriel part du serveur d'envoi de l'instance", p["portes"])
         self.assertFalse(p["mail"]["declare"])
         z = self.s("notifications.politique", compte=ZOE)["canaux"]
         self.assertFalse(z["telegram"]["declare"])

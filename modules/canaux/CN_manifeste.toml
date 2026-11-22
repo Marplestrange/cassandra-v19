@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : canaux
 # ZONE       : CN
-# VERSION CN : 0.2.0  #a362ab
+# VERSION CN : 0.2.0  #2d7cd5
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Les canaux : porter une notification hors de la cloche quand la politique de son destinataire le demande (Telegram aujourd'hui ; le courriel et le webhook disent ce qu'il leur manque), et le miroir Telegram (ses conversations répétées sur Telegram, par compte). Le miroir est ÉTEINT PAR DÉFAUT, délibérément : relier Telegram pour recevoir des alertes n'est pas consentir à y voir surgir ses conversations. Différé : la connexion MTProto/Telethon et la session (qui ne vit QUE dans le coffre).
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.2.0 empreinte=a362ab ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.0 empreinte=2d7cd5 ▼▼▼
 [module]
 id = "canaux"
 nom = "Canaux"
@@ -72,7 +72,7 @@ stockage = true
 racine = true
 lectures = true                          # « notifications.livraison » (la politique, par notification) et « telegram.etat » (mon robot est-il prêt ?)
 agir = true
-agir_moteur = ["telegram.prevenir"]      # la seule chose que le moteur fait sortir, par la porte que telegram lui réserve
+agir_moteur = ["telegram.prevenir", "canaux.porter_courriel", "canaux.porter_webhook"]      # ce que le moteur fait sortir : Telegram par la porte que ce module lui réserve, le courriel et le webhook par les siennes
 
 [[racine]]
 id = "connecter"
@@ -82,6 +82,31 @@ libelle = "Connecter le compte Telegram (Telethon) ; la session arrive en stdin,
 script = "CN_installer.sh"
 verification = "CN_verifier.sh"
 retrait = "CN_retirer.sh"
+
+[[reglages]]
+id = "smtp_hote"
+libelle = "Serveur d'envoi des notifications (SMTP de l'instance, jamais la boîte d'une personne)"
+
+[[reglages]]
+id = "smtp_port"
+libelle = "Port SMTP (465 : SSL dès la connexion ; sinon STARTTLS)"
+type = "entier"
+defaut = 587
+minimum = 1
+maximum = 65535
+
+[[reglages]]
+id = "smtp_identifiant"
+libelle = "Identifiant SMTP (vide : relais sans authentification, boucle locale seulement)"
+
+[[reglages]]
+id = "smtp_mot_de_passe"
+libelle = "Mot de passe SMTP"
+type = "secret"
+
+[[reglages]]
+id = "smtp_expediteur"
+libelle = "Adresse d'expédition des notifications (vide : l'identifiant SMTP)"
 
 [[capacites]]
 id = "connecter"
@@ -121,6 +146,27 @@ perimetre = ["le miroir du compte"]
 preuve = "le miroir relu"
 retour = "remettre le miroir d'avant"
 paliers = ["raconter", "auto", "maitre"]
+[[capacites]]
+id = "porter_courriel"
+libelle = "Porter une notification par courriel, du serveur d'envoi de l'instance vers l'adresse de son destinataire : réservée au moteur des canaux, qui applique la politique de chacun"
+risque = "moyen"
+perimetre = ["appelée par le seul moteur du module canaux, sous le compte « noyau » : tout autre appel rend un refus", "l'adresse du compte désigné seulement", "20000 caractères au plus"]
+preuve = "le serveur d'envoi a accepté le message"
+retour = "aucun : un courriel parti ne se rappelle pas ; un échec se retente trois fois puis se dit"
+paliers = ["auto"]
+qui = ["cassandra"]
+sortant = true
+
+[[capacites]]
+id = "porter_webhook"
+libelle = "Porter une notification au webhook de la machine (une adresse, enregistrée par l'administrateur) : réservée au moteur des canaux"
+risque = "moyen"
+perimetre = ["appelée par le seul moteur du module canaux, sous le compte « noyau » : tout autre appel rend un refus", "l'adresse enregistrée dans les notifications, lue par la porte, jamais passée en argument", "un POST JSON"]
+preuve = "le webhook a répondu 2xx"
+retour = "aucun : un message posté ne se rappelle pas ; un échec se retente trois fois puis se dit"
+paliers = ["auto"]
+qui = ["cassandra"]
+sortant = true
 # ▲▲▲ FIN BORNE CN ▲▲▲
 
 # ═══ EXPLICATIF CN / EC ═══════════════════════════════════════════════════════

@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #a443cc
+# VERSION CN : 0.1.0  #882d2b
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs des réglages du Centre de notifications : préférences, politique, sourdines, essai, webhook chiffré.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=a443cc ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=882d2b ▼▼▼
 """Bancs des réglages du Centre : les préférences d'une personne, la politique de canaux (la machine, puis la personne), les sourdines datées, l'essai de la cloche,
 le webhook de la machine (son adresse chiffrée, réservée à un administrateur). Chaque geste a sa preuve et son retour."""
 import shutil
@@ -103,7 +103,7 @@ class Monde(unittest.TestCase):
         self.assertEqual(len(self.s("lister")["notifications"]), 1)
         mail = self.s("essai", canal="mail")
         self.assertFalse(mail["ok"])
-        self.assertIn("pas encore", mail["detail"])
+        self.assertIn("rien ne part", mail["detail"])
         self.assertFalse(self.s("politique")["canaux"]["essais"]["mail"]["ok"])
         self.defaire("essai", r["resultat"])
         self.assertEqual(self.s("lister")["notifications"], [])
