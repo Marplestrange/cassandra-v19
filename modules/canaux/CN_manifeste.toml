@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : canaux
 # ZONE       : CN
-# VERSION CN : 0.2.0  #2d7cd5
+# VERSION CN : 0.2.0  #16a8a4
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Les canaux : porter une notification hors de la cloche quand la politique de son destinataire le demande (Telegram aujourd'hui ; le courriel et le webhook disent ce qu'il leur manque), et le miroir Telegram (ses conversations répétées sur Telegram, par compte). Le miroir est ÉTEINT PAR DÉFAUT, délibérément : relier Telegram pour recevoir des alertes n'est pas consentir à y voir surgir ses conversations. Différé : la connexion MTProto/Telethon et la session (qui ne vit QUE dans le coffre).
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.2.0 empreinte=2d7cd5 ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.0 empreinte=16a8a4 ▼▼▼
 [module]
 id = "canaux"
 nom = "Canaux"
@@ -84,11 +84,11 @@ verification = "CN_verifier.sh"
 retrait = "CN_retirer.sh"
 
 [[reglages]]
-id = "smtp_hote"
+id = "canaux_smtp_hote"
 libelle = "Serveur d'envoi des notifications (SMTP de l'instance, jamais la boîte d'une personne)"
 
 [[reglages]]
-id = "smtp_port"
+id = "canaux_smtp_port"
 libelle = "Port SMTP (465 : SSL dès la connexion ; sinon STARTTLS)"
 type = "entier"
 defaut = 587
@@ -96,16 +96,16 @@ minimum = 1
 maximum = 65535
 
 [[reglages]]
-id = "smtp_identifiant"
+id = "canaux_smtp_identifiant"
 libelle = "Identifiant SMTP (vide : relais sans authentification, boucle locale seulement)"
 
 [[reglages]]
-id = "smtp_mot_de_passe"
+id = "canaux_smtp_mot_de_passe"
 libelle = "Mot de passe SMTP"
 type = "secret"
 
 [[reglages]]
-id = "smtp_expediteur"
+id = "canaux_smtp_expediteur"
 libelle = "Adresse d'expédition des notifications (vide : l'identifiant SMTP)"
 
 [[capacites]]

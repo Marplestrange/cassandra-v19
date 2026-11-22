@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : canaux
 # ZONE       : CN
-# VERSION CN : 0.2.0  #388875
+# VERSION CN : 0.2.0  #98ef15
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Les canaux : porter une notification hors de la cloche (Telegram), et le miroir Telegram.
 # MÉTHODE    : une file en base ; un moteur sur événement y range, un moteur périodique sous le compte « noyau » demande la politique à notifications puis porte
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.2.0 empreinte=388875 ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.0 empreinte=98ef15 ▼▼▼
 """Les canaux : porter une notification hors de la cloche, et le miroir Telegram.
 
 La livraison, et pourquoi elle est faite ainsi :
@@ -114,7 +114,7 @@ def brancher(ctx):
         return c.compte == "noyau" and c.appelant == "canaux"
 
     def smtp_regle():
-        return str(ctx.reglage("smtp_hote", "") or "").strip()
+        return str(ctx.reglage("canaux_smtp_hote", "") or "").strip()
 
     def porter_courriel(c, compte="", sujet="", texte=""):
         """Un courriel de notification, du serveur d'envoi de l'instance vers l'ADRESSE du compte (le compte est son adresse). Un résultat, jamais une exception."""
@@ -126,13 +126,13 @@ def brancher(ctx):
         hote = smtp_regle()
         if not hote:
             return {"ok": False, "cause": "sans-serveur", "erreur": "aucun serveur d'envoi n'est réglé pour l'instance (Canaux › serveur d'envoi)"}
-        ident = str(ctx.reglage("smtp_identifiant", "") or "").strip()
-        mdp = str(ctx.reglage("smtp_mot_de_passe", "") or "")
-        exped = str(ctx.reglage("smtp_expediteur", "") or "").strip() or (ident if EMAIL.match(ident) else "")
+        ident = str(ctx.reglage("canaux_smtp_identifiant", "") or "").strip()
+        mdp = str(ctx.reglage("canaux_smtp_mot_de_passe", "") or "")
+        exped = str(ctx.reglage("canaux_smtp_expediteur", "") or "").strip() or (ident if EMAIL.match(ident) else "")
         if not EMAIL.match(exped):
             return {"ok": False, "cause": "sans-serveur", "erreur": "aucune adresse d'expédition (réglage « Canaux › adresse d'expédition »)"}
         try:
-            port = int(ctx.reglage("smtp_port", "") or 587)
+            port = int(ctx.reglage("canaux_smtp_port", "") or 587)
         except (TypeError, ValueError):
             port = 587
         m = EmailMessage()
@@ -153,7 +153,10 @@ def brancher(ctx):
                     s_.login(ident, mdp)
                 s_.send_message(m, from_addr=exped, to_addrs=[a])
         except Exception as ex:
-            return {"ok": False, "cause": "refus", "erreur": str(ex).replace(mdp or "\0", "***")[:200]}
+            msg = str(ex)[:200]
+            if mdp and mdp in msg:                                                              # le mot de passe ne sort jamais, même dans une erreur du serveur
+                msg = "le serveur d'envoi a refusé la connexion"
+            return {"ok": False, "cause": "refus", "erreur": msg}
         return {"ok": True, "compte": a}
 
     def corps_webhook(modele, p, texte):

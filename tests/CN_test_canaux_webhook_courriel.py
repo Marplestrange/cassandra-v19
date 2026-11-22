@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #85f411
+# VERSION CN : 0.1.0  #460690
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs du courriel et du webhook : une notification sort de la maison par le serveur d'envoi de l'instance ou par le webhook de la machine.
 # MÉTHODE    : les vrais modules ; un faux SMTP (smtplib.SMTP remplacé) et un vrai petit serveur HTTP local pour le webhook ; l'heure est décalée
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=85f411 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=460690 ▼▼▼
 """Bancs du courriel et du webhook : ce qui sort, ce qui ne sort pas, et ce qui se dit quand ça échoue."""
 import json
 import sys
@@ -77,8 +77,8 @@ class Faux(Monde):
         self.url = "http://127.0.0.1:%d/hook" % self.http.server_port
 
     def smtp(self):
-        self.n.reglages.poser("canaux.smtp_hote", "127.0.0.1")
-        self.n.reglages.poser("canaux.smtp_expediteur", "cassandra@exemple.test")
+        self.n.reglages.poser("canaux.canaux_smtp_hote", "127.0.0.1")
+        self.n.reglages.poser("canaux.canaux_smtp_expediteur", "cassandra@exemple.test")
 
     def webhook(self, modele=""):
         self.s("notifications.webhook_ecrire", compte=CHEF, url=self.url, actif=True, modele=modele)
