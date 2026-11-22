@@ -1,0 +1,147 @@
+{
+ "point": "sites.diagnostic",
+ "contrat": "1.0",
+ "origine": "sorties de la référence copiée mot pour mot de l'ancien code de sites, données synthétiques",
+ "cas": [
+  {
+   "cas": "cas 01",
+   "entree": {
+    "code": 502,
+    "erreur": ""
+   },
+   "sortie": {
+    "valeur": "Le serveur répond, mais par une erreur (HTTP 502) : ce qui sert le site derrière lui est en panne ou saturé."
+   }
+  },
+  {
+   "cas": "cas 02",
+   "entree": {
+    "code": null,
+    "erreur": "[Errno -2] Name or service not known"
+   },
+   "sortie": {
+    "valeur": "Le nom ne se résout plus : zone DNS, serveur de noms, ou nom de domaine échu."
+   }
+  },
+  {
+   "cas": "cas 03",
+   "entree": {
+    "code": null,
+    "erreur": "timed out"
+   },
+   "sortie": {
+    "valeur": "Aucune réponse dans le délai : serveur surchargé, coupé du réseau, ou pare-feu."
+   }
+  },
+  {
+   "cas": "cas 04",
+   "entree": {
+    "code": "ouvert",
+    "erreur": "nodename"
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 0, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 05",
+   "entree": {
+    "code": "-1",
+    "erreur": null
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP -1, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 06",
+   "entree": {
+    "code": "42",
+    "erreur": "name or service"
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 42, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 07",
+   "entree": {
+    "code": 3,
+    "erreur": "nodename"
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 3, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 08",
+   "entree": {
+    "code": "12",
+    "erreur": null
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 12, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 09",
+   "entree": {
+    "code": 1,
+    "erreur": "refused"
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 1, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 10",
+   "entree": {
+    "code": "echec",
+    "erreur": "refused"
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 0, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 11",
+   "entree": {
+    "code": "name or service",
+    "erreur": 0
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 0, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 12",
+   "entree": {
+    "code": "à moi",
+    "erreur": "getaddrinfo"
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 0, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 13",
+   "entree": {
+    "code": "refused",
+    "erreur": " : "
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 0, qui n'est pas une page servie."
+   }
+  },
+  {
+   "cas": "cas 14",
+   "entree": {
+    "code": "__main__",
+    "erreur": null
+   },
+   "sortie": {
+    "valeur": "Le serveur répond par le code HTTP 0, qui n'est pas une page servie."
+   }
+  }
+ ]
+}

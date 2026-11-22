@@ -1,0 +1,509 @@
+{
+ "point": "evolution.contenu_du_prompt",
+ "contrat": "1.0",
+ "origine": "sorties de la référence copiée mot pour mot de l'ancien code de evolution, données synthétiques",
+ "cas": [
+  {
+   "cas": "cas 01",
+   "entree": {
+    "prompt": "seulement du stable",
+    "avec_cache": true
+   },
+   "sortie": {
+    "valeur": "seulement du stable"
+   }
+  },
+  {
+   "cas": "cas 02",
+   "entree": {
+    "prompt": "<!--orfan:variable-->",
+    "avec_cache": 1.5
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "type": "text",
+      "text": "\n",
+      "cache_control": {
+       "type": "ephemeral"
+      }
+     },
+     {
+      "type": "text",
+      "text": "\n"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "cas 03",
+   "entree": {
+    "prompt": "<!--orfan:variable-->x",
+    "avec_cache": "type"
+   },
+   "sortie": {
+    "valeur": [
+     {
+      "type": "text",
+      "text": "\n",
+      "cache_control": {
+       "type": "ephemeral"
+      }
+     },
+     {
+      "type": "text",
+      "text": "\nx"
+     }
+    ]
+   }
+  },
+  {
+   "cas": "cas 04",
+   "entree": {
+    "prompt": "<!--orfan:variable-->",
+    "avec_cache": null
+   },
+   "sortie": {
+    "valeur": "\n"
+   }
+  },
+  {
+   "cas": "cas 05",
+   "entree": {
+    "prompt": "<!--orfan:variable-->x",
+    "avec_cache": null
+   },
+   "sortie": {
+    "valeur": "\nx"
+   }
+  },
+  {
+   "cas": "cas 06",
+   "entree": {
+    "prompt": "ephemeral",
+    "avec_cache": 0
+   },
+   "sortie": {
+    "valeur": "ephemeral"
+   }
+  },
+  {
+   "cas": "cas 07",
+   "entree": {
+    "prompt": "ephemeralx",
+    "avec_cache": [
+     "y"
+    ]
+   },
+   "sortie": {
+    "valeur": "ephemeralx"
+   }
+  },
+  {
+   "cas": "cas 08",
+   "entree": {
+    "prompt": {
+     "type": "object",
+     "required": [
+      "y"
+     ],
+     "properties": {
+      "y": {
+       "type": "integer"
+      }
+     }
+    },
+    "avec_cache": 3
+   },
+   "sortie": {
+    "valeur": "{'type': 'object', 'required': ['y'], 'properties': {'y': {'type': 'integer'}}}"
+   }
+  },
+  {
+   "cas": "cas 09",
+   "entree": {
+    "prompt": false,
+    "avec_cache": [
+     "divergente",
+     "equivalente",
+     "illisible"
+    ]
+   },
+   "sortie": {
+    "valeur": "False"
+   }
+  },
+  {
+   "cas": "cas 10",
+   "entree": {
+    "prompt": {
+     "type": "integer"
+    },
+    "avec_cache": "ephemeral"
+   },
+   "sortie": {
+    "valeur": "{'type': 'integer'}"
+   }
+  },
+  {
+   "cas": "cas 11",
+   "entree": {
+    "prompt": null,
+    "avec_cache": "<!--orfan:variable-->x"
+   },
+   "sortie": {
+    "valeur": "None"
+   }
+  },
+  {
+   "cas": "cas 12",
+   "entree": {
+    "prompt": {
+     "y": {
+      "type": "integer"
+     }
+    },
+    "avec_cache": 0.0
+   },
+   "sortie": {
+    "valeur": "{'y': {'type': 'integer'}}"
+   }
+  },
+  {
+   "cas": "cas 13",
+   "entree": {
+    "prompt": [
+     "divergente",
+     "equivalente",
+     "illisible"
+    ],
+    "avec_cache": "<!--orfan:variable-->"
+   },
+   "sortie": {
+    "valeur": "['divergente', 'equivalente', 'illisible']"
+   }
+  },
+  {
+   "cas": "cas 14",
+   "entree": {
+    "prompt": 0.0,
+    "avec_cache": {
+     "x": {
+      "type": "integer"
+     }
+    }
+   },
+   "sortie": {
+    "valeur": "0.0"
+   }
+  },
+  {
+   "cas": "cas 15",
+   "entree": {
+    "prompt": "text",
+    "avec_cache": 0
+   },
+   "sortie": {
+    "valeur": "text"
+   }
+  },
+  {
+   "cas": "cas 16",
+   "entree": {
+    "prompt": 1,
+    "avec_cache": {
+     "x": {
+      "type": "integer"
+     }
+    }
+   },
+   "sortie": {
+    "valeur": "1"
+   }
+  },
+  {
+   "cas": "cas 17",
+   "entree": {
+    "prompt": {
+     "type": "object",
+     "required": [
+      "x"
+     ],
+     "properties": {
+      "x": {
+       "type": "integer"
+      }
+     }
+    },
+    "avec_cache": "ephemeralx"
+   },
+   "sortie": {
+    "valeur": "{'type': 'object', 'required': ['x'], 'properties': {'x': {'type': 'integer'}}}"
+   }
+  },
+  {
+   "cas": "cas 18",
+   "entree": {
+    "prompt": "type",
+    "avec_cache": "type"
+   },
+   "sortie": {
+    "valeur": "type"
+   }
+  },
+  {
+   "cas": "cas 19",
+   "entree": {
+    "prompt": 3,
+    "avec_cache": 0.5
+   },
+   "sortie": {
+    "valeur": "3"
+   }
+  },
+  {
+   "cas": "cas 20",
+   "entree": {
+    "prompt": 1.5,
+    "avec_cache": 3
+   },
+   "sortie": {
+    "valeur": "1.5"
+   }
+  },
+  {
+   "cas": "cas 21",
+   "entree": {
+    "prompt": 2,
+    "avec_cache": false
+   },
+   "sortie": {
+    "valeur": "2"
+   }
+  },
+  {
+   "cas": "cas 22",
+   "entree": {
+    "prompt": "cache_control",
+    "avec_cache": "cache_control"
+   },
+   "sortie": {
+    "valeur": "cache_control"
+   }
+  },
+  {
+   "cas": "cas 23",
+   "entree": {
+    "prompt": "typex",
+    "avec_cache": "cache_controlx"
+   },
+   "sortie": {
+    "valeur": "typex"
+   }
+  },
+  {
+   "cas": "cas 24",
+   "entree": {
+    "prompt": "textx",
+    "avec_cache": null
+   },
+   "sortie": {
+    "valeur": "textx"
+   }
+  },
+  {
+   "cas": "cas 25",
+   "entree": {
+    "prompt": 0.5,
+    "avec_cache": 2
+   },
+   "sortie": {
+    "valeur": "0.5"
+   }
+  },
+  {
+   "cas": "cas 26",
+   "entree": {
+    "prompt": -1,
+    "avec_cache": {
+     "type": "object",
+     "required": [
+      "y"
+     ],
+     "properties": {
+      "y": {
+       "type": "integer"
+      }
+     }
+    }
+   },
+   "sortie": {
+    "valeur": "-1"
+   }
+  },
+  {
+   "cas": "cas 27",
+   "entree": {
+    "prompt": [
+     "palier_10"
+    ],
+    "avec_cache": 1.5
+   },
+   "sortie": {
+    "valeur": "['palier_10']"
+   }
+  },
+  {
+   "cas": "cas 28",
+   "entree": {
+    "prompt": 0,
+    "avec_cache": {
+     "entree": {
+      "type": "object",
+      "required": [
+       "x"
+      ],
+      "properties": {
+       "x": {
+        "type": "integer"
+       }
+      }
+     },
+     "sortie": {
+      "type": "object",
+      "required": [
+       "y"
+      ],
+      "properties": {
+       "y": {
+        "type": "integer"
+       }
+      }
+     }
+    }
+   },
+   "sortie": {
+    "valeur": "0"
+   }
+  },
+  {
+   "cas": "cas 29",
+   "entree": {
+    "prompt": {
+     "entree": {
+      "type": "object",
+      "required": [
+       "x"
+      ],
+      "properties": {
+       "x": {
+        "type": "integer"
+       }
+      }
+     },
+     "sortie": {
+      "type": "object",
+      "required": [
+       "y"
+      ],
+      "properties": {
+       "y": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "avec_cache": "textx"
+   },
+   "sortie": {
+    "valeur": "{'entree': {'type': 'object', 'required': ['x'], 'properties': {'x': {'type': 'integer'}}}, 'sortie': {'type': 'object', 'required': ['y'], 'properties': {'y': {'type': 'integer'}}}}"
+   }
+  },
+  {
+   "cas": "cas 30",
+   "entree": {
+    "prompt": "cache_controlx",
+    "avec_cache": true
+   },
+   "sortie": {
+    "valeur": "cache_controlx"
+   }
+  },
+  {
+   "cas": "cas 31",
+   "entree": {
+    "prompt": [
+     "x"
+    ],
+    "avec_cache": "textx"
+   },
+   "sortie": {
+    "valeur": "['x']"
+   }
+  },
+  {
+   "cas": "cas 32",
+   "entree": {
+    "prompt": [
+     "y"
+    ],
+    "avec_cache": "ephemeral"
+   },
+   "sortie": {
+    "valeur": "['y']"
+   }
+  },
+  {
+   "cas": "cas 33",
+   "entree": {
+    "prompt": true,
+    "avec_cache": 0
+   },
+   "sortie": {
+    "valeur": "True"
+   }
+  },
+  {
+   "cas": "cas 34",
+   "entree": {
+    "prompt": [
+     2
+    ],
+    "avec_cache": false
+   },
+   "sortie": {
+    "valeur": "[2]"
+   }
+  },
+  {
+   "cas": "cas 35",
+   "entree": {
+    "prompt": [
+     1000000.0
+    ],
+    "avec_cache": [
+     1000000.0
+    ]
+   },
+   "sortie": {
+    "valeur": "[1000000.0]"
+   }
+  },
+  {
+   "cas": "cas 36",
+   "entree": {
+    "prompt": {
+     "x": {
+      "type": "integer"
+     }
+    },
+    "avec_cache": [
+     1000000.0
+    ]
+   },
+   "sortie": {
+    "valeur": "{'x': {'type': 'integer'}}"
+   }
+  }
+ ]
+}

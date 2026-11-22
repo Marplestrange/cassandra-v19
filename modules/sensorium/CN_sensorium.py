@@ -7,13 +7,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : sensorium
 # ZONE       : CN
-# VERSION CN : 0.4.1  #c6aa79
+# VERSION CN : 0.4.2  #4ae611
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : CASSANDRA — Sensorium v6.1 ===================================================================== Optimisations appliquées (6 majeures) :   [O1] _fp_available()  → lru_cache(maxsize=1) — élimine les stat() répétés   [O2] _read_meminfo()  → l
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.4.1 empreinte=c6aa79 ▼▼▼
+# ▼▼▼ BORNE CN version=0.4.2 empreinte=4ae611 ▼▼▼
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Drisse ATEK
 """
@@ -289,15 +289,17 @@ def init_all_tables():
 # ============================================================
 # FONCTIONS UTILITAIRES
 # ============================================================
-def run_cmd_ex(cmd, timeout=10, input_data=None):
+def run_cmd_ex(cmd, timeout=10, input_data=None, utf8=False):
     """Lance une commande et rend (code_retour, sortie, erreurs). Le code est None quand la commande n'a pas pu tourner
     (introuvable, délai dépassé) : `erreurs` en dit alors la raison. Une sortie vide AVEC un code 0 est une vraie absence
     de résultat ; sans ce code, un échec se lisait « rien à signaler » (11-2026 : audit du Sensorium)."""
     try:
+        # utf8 : un de nos outils Python, dont la sortie accentuée doit se lire pareil partout (sous Windows le parent lit en cp1252, l'enfant peut écrire en UTF-8)
+        plus = {"encoding": "utf-8", "env": dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")} if utf8 else {}
         if isinstance(cmd, list):
-            r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, input=input_data)
+            r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, input=input_data, **plus)
         else:
-            r = subprocess.run(cmd, shell=True, capture_output=True, text=True, errors="replace", timeout=timeout, input=input_data)
+            r = subprocess.run(cmd, shell=True, capture_output=True, text=True, errors="replace", timeout=timeout, input=input_data, **plus)
         return r.returncode, r.stdout, r.stderr
     except subprocess.TimeoutExpired:
         return None, "", "délai de %ss dépassé" % timeout
@@ -4695,7 +4697,7 @@ def _code_scelle_travail(courant, release):
     if not os.path.isfile(outil):
         res = {"etat": "absent"}
     else:
-        rc, out, err = run_cmd_ex([sys.executable, outil, "--detail"], timeout=240)
+        rc, out, err = run_cmd_ex([sys.executable, outil, "--detail"], timeout=240, utf8=True)
         m = re.search(r"^TOTAL\s+(\d+)\s+(\d+)\s+(\d+)", out or "", re.M)
         if rc is None or not m:
             res = {"etat": "muet", "erreur": (err or out or "pas de réponse")[:120]}

@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #92bab2
+# VERSION CN : 0.1.0  #8e6eea
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs du corpus de rejeu et de l'évaluateur : la partition réservée, la borne, l'équivalence par paliers, le gain qui tient, et l'évaluateur qui se teste lui-même.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=92bab2 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=8e6eea ▼▼▼
 """Bancs du corpus de rejeu et de l'évaluateur : la partition réservée, la borne, l'équivalence par paliers, le gain qui tient, et l'évaluateur qui se teste lui-même."""
 import json
 import shutil
@@ -207,7 +207,7 @@ class PointReel(unittest.TestCase):
 
     def test_le_corpus_dore_est_le_premier_rejeu(self):
         s = self.rejeu.stats("vue.verdict.composer")
-        self.assertEqual((s["distincts"], s["dores"]), (49, 49))
+        self.assertEqual((s["distincts"], s["dores"]), (50, 50))
 
     def test_la_reference_est_equivalente_a_elle_meme(self):
         r = self.ev.evaluer("vue", "verdict.composer", self.source)
@@ -249,7 +249,7 @@ class DansLeNoyau(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_le_corpus_dore_est_importe_au_branchement(self):
-        self.assertEqual(self.n.rejeu.stats("vue.verdict.composer")["dores"], 49)
+        self.assertEqual(self.n.rejeu.stats("vue.verdict.composer")["dores"], 50)
 
     def test_un_appel_de_capacite_nourrit_le_rejeu(self):
         avant = self.n.rejeu.stats("vue.verdict.composer")["appels"]

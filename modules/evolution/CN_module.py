@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : evolution
 # ZONE       : CN
-# VERSION CN : 0.5.0  #21e4fa
+# VERSION CN : 0.5.1  #283c68
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : expose l'évolution du noyau comme capacités de Cassandra : cibles, état, proposer, retour, visiter, et un moteur qui fait avancer les paliers.
 # MÉTHODE    : une coquille mince : tout ce qui décide vit dans noyau/CN_evolution.py ; le moteur de recherche est chargé par son chemin d'import (le contrat d'adaptateur).
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.5.0 empreinte=21e4fa ▼▼▼
+# ▼▼▼ BORNE CN version=0.5.1 empreinte=283c68 ▼▼▼
 """Le module « Évolution » : la coquille entre Cassandra (droits, paliers, preuves, retours, réglages) et le service d'évolution du noyau.
 
 Il ne propose rien lui-même et ne juge rien : le moteur de recherche (Orfan) rend du texte, l'évaluateur du noyau le juge, le routage du noyau le met en service.
@@ -37,20 +37,33 @@ _MOTEUR_PERMIS = re.compile(r"^orfan(\.[A-Za-z_][A-Za-z0-9_]*)+$")      # un mot
 SEPARATEUR_CACHE = "<!--orfan:variable-->"      # le même que orfan.CN_orfan.SEPARATEUR_CACHE (le module n'importe pas Orfan pour si peu)
 
 
-def contenu_du_prompt(prompt, avec_cache: bool = False):
-    """Le séparateur d'Orfan ne part JAMAIS chez le modèle. Sans cache (par défaut) : le même texte qu'avant, séparateur retiré. Avec cache : la partie stable (la fonction, le profil, le contrat,
-    les règles) devient un bloc marqué `cache_control`, la partie qui change (tombes, stratégie) un second bloc. Un endpoint qui refuse le marqueur est rejoué en texte simple par le module Modèles."""
-    stable, sep, variable = str(prompt).partition(SEPARATEUR_CACHE)
-    if not sep:
-        return str(prompt)
-    retour = chr(10)
-    stable, variable = stable.rstrip(retour), variable.lstrip(retour)
-    if not avec_cache:
-        return stable + retour + variable
-    return [{"type": "text", "text": stable + retour, "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": retour + variable}]
+_point = None          # posé par brancher() : les points d'évolution du module (ctx.point)
+_REFERENCES = {}
+
+
+def _appeler_point(point, entree):
+    """Appelle le point d'évolution du module. Sans brancher() (un banc qui appelle la fonction seule), la RÉFÉRENCE du dépôt répond : points/EC_<point>.py, chargée par son chemin."""
+    if _point is not None:
+        return _point(point, entree)
+    if point not in _REFERENCES:
+        import importlib.util as _iu
+        import pathlib as _pl
+        chemin = _pl.Path(__file__).resolve().parent / "points" / ("EC_%s.py" % point)
+        spec = _iu.spec_from_file_location("ec_ref_" + point, str(chemin))
+        mod = _iu.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _REFERENCES[point] = getattr(mod, "point_" + point)
+    return _REFERENCES[point](entree)
+
+
+def contenu_du_prompt(prompt, avec_cache: bool=False):
+    """Le séparateur d'Orfan ne part JAMAIS chez le modèle. Sans cache (par défaut) : le même texte qu'avant, séparateur retiré. Avec cache : la partie stable (la fonction, le profil, le contrat,. Le calcul est un POINT D'ÉVOLUTION : points/EC_contenu_du_prompt.py."""
+    return _appeler_point("contenu_du_prompt", {"prompt": prompt, "avec_cache": avec_cache})["valeur"]
 
 
 def brancher(ctx):
+    global _point
+    _point = ctx.point
     evo = ctx.evolution()
 
     def reglage(nom, defaut):

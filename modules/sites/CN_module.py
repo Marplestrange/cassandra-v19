@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : sites
 # ZONE       : CN
-# VERSION CN : 0.6.2  #0e2b25
+# VERSION CN : 0.6.3  #da0886
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Le module Sites.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.6.2 empreinte=0e2b25 ▼▼▼
+# ▼▼▼ BORNE CN version=0.6.3 empreinte=da0886 ▼▼▼
 """Le module Sites.
 
 Ce qu'il tient de la V18 (sites, site_pass, site_fiche, site_history/availability, demandes, accords, liens) et les leçons qu'il garde :
@@ -89,19 +89,28 @@ SUFFIXES_PARTAGES = frozenset((
 ))
 
 
+_point = None          # posé par brancher() : les points d'évolution du module (ctx.point)
+_REFERENCES = {}
+
+
+def _appeler_point(point, entree):
+    """Appelle le point d'évolution du module. Sans brancher() (un banc qui appelle la fonction seule), la RÉFÉRENCE du dépôt répond : points/EC_<point>.py, chargée par son chemin."""
+    if _point is not None:
+        return _point(point, entree)
+    if point not in _REFERENCES:
+        import importlib.util as _iu
+        import pathlib as _pl
+        chemin = _pl.Path(__file__).resolve().parent / "points" / ("EC_%s.py" % point)
+        spec = _iu.spec_from_file_location("ec_ref_" + point, str(chemin))
+        mod = _iu.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _REFERENCES[point] = getattr(mod, "point_" + point)
+    return _REFERENCES[point](entree)
+
+
 def nom_hote(d):
-    """Le nom d'hôte seul : sans protocole, chemin, requête, identifiants, port ni point final ; « www. » est le même site."""
-    d = (d or "").strip().lower()
-    for p in ("http://", "https://"):
-        if d.startswith(p):
-            d = d[len(p):]
-    for sep in "/?#":
-        d = d.split(sep)[0]
-    d = d.rsplit("@", 1)[-1]
-    if d.count(":") == 1:
-        d = d.split(":")[0]
-    d = d.rstrip(".")
-    return d[4:] if d.startswith("www.") else d
+    """Le nom d'hôte seul : sans protocole, chemin, requête, identifiants, port ni point final ; « www. » est le même site. Le calcul est un POINT D'ÉVOLUTION : points/EC_nom_hote.py."""
+    return _appeler_point("nom_hote", {"d": d})["valeur"]
 
 
 def _est_interne(hote):
@@ -359,44 +368,13 @@ def tete_html(texte, adresse=""):
 
 
 def cms_du_generateur(generateur):
-    """Le CMS que la page déclare d'elle-même (<meta name="generator">), ou None : pour un site hors de la machine, c'est tout ce qu'on peut en savoir sans y entrer."""
-    g = (generateur or "").strip()
-    bas = g.lower()
-    for cle, nom in CMS_DECLARES:
-        if cle in bas:
-            v = re.search(r"\d+(?:\.\d+)+", g)
-            return {"type": nom, "version": v.group(0) if v else "", "theme": "", "extensions": None, "source": "page"}
-    return None
+    """Le CMS que la page déclare d'elle-même (<meta name="generator">), ou None : pour un site hors de la machine, c'est tout ce qu'on peut en savoir sans y entrer. Le calcul est un POINT D'ÉVOLUTION : points/EC_cms_du_generateur.py."""
+    return _appeler_point("cms_du_generateur", {"generateur": generateur})["valeur"]
 
 
 def diagnostic(code, erreur):
-    """Ce que la dernière mesure dit de la panne, en une phrase : où chercher d'abord."""
-    e = (erreur or "").lower()
-    if code is not None:
-        try:
-            n = int(code)
-        except (TypeError, ValueError):
-            n = 0
-        if n >= 500:
-            return "Le serveur répond, mais par une erreur (HTTP %d) : ce qui sert le site derrière lui est en panne ou saturé." % n
-        if n in (401, 403):
-            return "Le serveur répond « accès refusé » (HTTP %d) : le site est protégé, ou ses droits de lecture ont changé." % n
-        if n == 404:
-            return "Le serveur répond, mais la page d'accueil est introuvable (HTTP 404) : site vidé, mal configuré, ou retiré du serveur."
-        return "Le serveur répond par le code HTTP %d, qui n'est pas une page servie." % n
-    if "adresse interne" in e:
-        return "Le nom mène à une adresse interne : la sonde ne sort que vers l'Internet public."
-    if "timed out" in e or "timeout" in e:
-        return "Aucune réponse dans le délai : serveur surchargé, coupé du réseau, ou pare-feu."
-    if any(x in e for x in ("name or service", "getaddrinfo", "nodename", "name resolution", "no address")):
-        return "Le nom ne se résout plus : zone DNS, serveur de noms, ou nom de domaine échu."
-    if any(x in e for x in ("certificate", "ssl", "tls")):
-        return "La connexion chiffrée échoue : certificat échu, pour un autre nom, ou réglage TLS."
-    if "refused" in e:
-        return "Connexion refusée : le serveur web ne tourne pas, ou le port 443 est fermé."
-    if "reset" in e:
-        return "Connexion coupée par le serveur : il a accepté puis lâché la requête."
-    return "Le site ne répond pas%s." % (" : " + str(erreur)[:120] if erreur else "")
+    """Ce que la dernière mesure dit de la panne, en une phrase : où chercher d'abord. Le calcul est un POINT D'ÉVOLUTION : points/EC_diagnostic.py."""
+    return _appeler_point("diagnostic", {"code": code, "erreur": erreur})["valeur"]
 
 
 def duree_texte(minutes):
@@ -420,6 +398,8 @@ def nombre(v, defaut, mini, maxi, nom):
 
 
 def brancher(ctx):
+    global _point
+    _point = ctx.point
     db = ctx.stockage
 
     # ------------------------------------------------------------------ réglages

@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #2f0007
+# VERSION CN : 0.1.0  #8f18ea
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs de deux garde-fous : aucun agent n'atteint le coffre (sauf Cassandra, qui gère sans jamais lire une valeur), et aucun secret ne finit en clair dans le journal d'événements.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=2f0007 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=8f18ea ▼▼▼
 """Bancs de deux garde-fous.
 
 1. Le coffre n'est à aucun agent : ni Itare, ni un agent invité. Cassandra seule le gère (poser, retirer, lister les NOMS) ; la VALEUR d'un secret n'entre
@@ -37,6 +37,7 @@ CLE_EST_UN_NOM = {
     "memoire.ecrire", "memoire.rappel_poser", "mesures.prevision", "mesures.profil", "mesures.serie", "modules.retour_arriere",
     "notifications.emettre", "notifications.resoudre", "proactif.debloquer", "proactif.regler", "proactif.remettre",
     "reglages.historique", "reglages.regler", "reglages.regler_secret", "reglages.reinitialiser",
+    "sites.alerte_accepter", "sites.alerte_reprendre",      # la clé d'une alerte (« cert:site:…»), pas un secret
 }
 
 

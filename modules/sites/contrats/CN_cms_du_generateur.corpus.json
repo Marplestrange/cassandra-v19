@@ -1,0 +1,199 @@
+{
+ "point": "sites.cms_du_generateur",
+ "contrat": "1.0",
+ "origine": "sorties de la référence copiée mot pour mot de l'ancien code de sites, données synthétiques",
+ "cas": [
+  {
+   "cas": "cas 01",
+   "entree": {
+    "generateur": "Joomla! - Open Source Content Management"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "Joomla",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 02",
+   "entree": {
+    "generateur": "Hugo 0.121.1"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "Hugo",
+     "version": "0.121.1",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 03",
+   "entree": {
+    "generateur": "un outil maison"
+   },
+   "sortie": {
+    "valeur": null
+   }
+  },
+  {
+   "cas": "cas 04",
+   "entree": {
+    "generateur": "Nextcloud"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "Nextcloud",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 05",
+   "entree": {
+    "generateur": "Drupal"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "Drupal",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 06",
+   "entree": {
+    "generateur": "prestashop"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "PrestaShop",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 07",
+   "entree": {
+    "generateur": "wordpress"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "WordPress",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 08",
+   "entree": {
+    "generateur": 0
+   },
+   "sortie": {
+    "valeur": null
+   }
+  },
+  {
+   "cas": "cas 09",
+   "entree": {
+    "generateur": "Joomla"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "Joomla",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 10",
+   "entree": {
+    "generateur": "nextcloud"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "Nextcloud",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 11",
+   "entree": {
+    "generateur": "joomla"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "Joomla",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 12",
+   "entree": {
+    "generateur": "WordPress"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "WordPress",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 13",
+   "entree": {
+    "generateur": "PrestaShop"
+   },
+   "sortie": {
+    "valeur": {
+     "type": "PrestaShop",
+     "version": "",
+     "theme": "",
+     "extensions": null,
+     "source": "page"
+    }
+   }
+  },
+  {
+   "cas": "cas 14",
+   "entree": {
+    "generateur": null
+   },
+   "sortie": {
+    "valeur": null
+   }
+  }
+ ]
+}

@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : outils
 # ZONE       : CN
-# VERSION CN : 0.1.0  #e9525e
+# VERSION CN : 0.1.0  #632be2
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : L'extracteur proactif : trouve dans les fichiers CN des modules les fonctions éligibles à l'évolution (EC) et les en sort, sans qu'on les désigne.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=e9525e ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=632be2 ▼▼▼
 """L'extracteur proactif : trouve dans les fichiers CN des modules les fonctions éligibles à l'évolution (EC) et les en sort, sans qu'on les désigne.
 
    python outils/CN_auto_extraire.py lister   [--module M]            ce qui est éligible, et pourquoi le reste ne l'est pas (n'écrit rien)
@@ -743,7 +743,7 @@ def extraire_un(c, objet, capturees=(), verbeux=True):
     return point, "%d cas · couverture %d %% · %d sorties distinctes" % (len(s["cas"]), int(s["couverture"] * 100), s["sorties"])
 
 
-def bancs_du_module(module, delai=600):
+def bancs_du_module(module, delai=2400):
     tests = sorted((RACINE / "tests").glob("CN_test_%s*.py" % module))
     if not tests:
         return True, ""

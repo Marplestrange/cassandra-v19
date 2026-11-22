@@ -1,0 +1,331 @@
+{
+ "point": "sites.nom_hote",
+ "contrat": "1.0",
+ "origine": "sorties de la référence copiée mot pour mot de l'ancien code de sites, données synthétiques",
+ "cas": [
+  {
+   "cas": "cas 01",
+   "entree": {
+    "d": "https://moi:secret@www.Bea.exemple.fr:8443/x?y=1#z"
+   },
+   "sortie": {
+    "valeur": "bea.exemple.fr"
+   }
+  },
+  {
+   "cas": "cas 02",
+   "entree": {
+    "d": "certificat:bea.exemple.fr"
+   },
+   "sortie": {
+    "valeur": "certificat"
+   }
+  },
+  {
+   "cas": "cas 03",
+   "entree": {
+    "d": " https:// "
+   },
+   "sortie": {
+    "valeur": ""
+   }
+  },
+  {
+   "cas": "cas 04",
+   "entree": {
+    "d": "Les globales du module tel que le noyau l'a chargé : y poser une fonction la remplace pour le module (il la cherche à chaque appel)."
+   },
+   "sortie": {
+    "valeur": "les globales du module tel que le noyau l'a chargé "
+   }
+  },
+  {
+   "cas": "cas 05",
+   "entree": {
+    "d": "10:30"
+   },
+   "sortie": {
+    "valeur": "10"
+   }
+  },
+  {
+   "cas": "cas 06",
+   "entree": {
+    "d": "https://exemple.test/x?y=1"
+   },
+   "sortie": {
+    "valeur": "exemple.test"
+   }
+  },
+  {
+   "cas": "cas 07",
+   "entree": {
+    "d": "data:image/png;base64,AAAA"
+   },
+   "sortie": {
+    "valeur": "data"
+   }
+  },
+  {
+   "cas": "cas 08",
+   "entree": {
+    "d": "L'aperçu d'un site : ce que sa page dit d'elle (titre, icône, image, générateur). Il vaut aussi pour un site hors de la machine."
+   },
+   "sortie": {
+    "valeur": "l'aperçu d'un site "
+   }
+  },
+  {
+   "cas": "cas 09",
+   "entree": {
+    "d": "Comme en service : un compte ordinaire n'a ni « comptes.gerer » ni « fastpanel.voir ». Les bancs d'avant donnaient ces lectures à tout le monde."
+   },
+   "sortie": {
+    "valeur": "comme en service "
+   }
+  },
+  {
+   "cas": "cas 10",
+   "entree": {
+    "d": "2026-10-17 12:00"
+   },
+   "sortie": {
+    "valeur": "2026-10-17 12"
+   }
+  },
+  {
+   "cas": "cas 11",
+   "entree": {
+    "d": "{\"a\": 1}"
+   },
+   "sortie": {
+    "valeur": "{\"a\""
+   }
+  },
+  {
+   "cas": "cas 12",
+   "entree": {
+    "d": "Une panne est un objet : elle s'ouvre confirmée, se dépanne, se clôt avec sa cause."
+   },
+   "sortie": {
+    "valeur": "une panne est un objet "
+   }
+  },
+  {
+   "cas": "cas 13",
+   "entree": {
+    "d": "C:\\x"
+   },
+   "sortie": {
+    "valeur": "c"
+   }
+  },
+  {
+   "cas": "cas 14",
+   "entree": {
+    "d": "Ce que les autres modules savent d'un site (Sensorium, panneau, DNS, Contacts) : Sites le lit, ne le refait pas, et le montre au propriétaire."
+   },
+   "sortie": {
+    "valeur": "ce que les autres modules savent d'un site (sensorium, panneau, dns, contacts) "
+   }
+  },
+  {
+   "cas": "cas 15",
+   "entree": {
+    "d": "Les lectures des autres modules, simulées. Comme le noyau : pour le compte au nom duquel on agit (aucun pour un moteur), et None quand le droit manque."
+   },
+   "sortie": {
+    "valeur": "les lectures des autres modules, simulées. comme le noyau "
+   }
+  },
+  {
+   "cas": "cas 16",
+   "entree": {
+    "d": "http://x"
+   },
+   "sortie": {
+    "valeur": "x"
+   }
+  },
+  {
+   "cas": "cas 17",
+   "entree": {
+    "d": "L'écran du module est bien branché : son script est servi, le menu de gauche lui donne ses sous-entrées, le shell remplace l'onglet V18."
+   },
+   "sortie": {
+    "valeur": "l'écran du module est bien branché "
+   }
+  },
+  {
+   "cas": "cas 18",
+   "entree": {
+    "d": "Bancs du module Sites : un vrai noyau, des comptes simulés, un panneau et une sonde simulés."
+   },
+   "sortie": {
+    "valeur": "bancs du module sites "
+   }
+  },
+  {
+   "cas": "cas 19",
+   "entree": {
+    "d": "Les `n` derniers jours, finissant maintenant : n débuts de journée puis la fin."
+   },
+   "sortie": {
+    "valeur": "les `n` derniers jours, finissant maintenant "
+   }
+  },
+  {
+   "cas": "cas 20",
+   "entree": {
+    "d": "Hors du panneau, rien ne dit à qui est un site : c'est la preuve qui le dit."
+   },
+   "sortie": {
+    "valeur": "hors du panneau, rien ne dit à qui est un site "
+   }
+  },
+  {
+   "cas": "cas 21",
+   "entree": {
+    "d": "Le menu de gauche ne montre « Sites » qu'à un compte concerné : il a un site, ou il administre."
+   },
+   "sortie": {
+    "valeur": "le menu de gauche ne montre « sites » qu'à un compte concerné "
+   }
+  },
+  {
+   "cas": "cas 22",
+   "entree": {
+    "d": "releve"
+   },
+   "sortie": {
+    "valeur": "releve"
+   }
+  },
+  {
+   "cas": "cas 23",
+   "entree": {
+    "d": "incidents"
+   },
+   "sortie": {
+    "valeur": "incidents"
+   }
+  },
+  {
+   "cas": "cas 24",
+   "entree": {
+    "d": "ines@x.fr"
+   },
+   "sortie": {
+    "valeur": "x.fr"
+   }
+  },
+  {
+   "cas": "cas 25",
+   "entree": {
+    "d": "mois"
+   },
+   "sortie": {
+    "valeur": "mois"
+   }
+  },
+  {
+   "cas": "cas 26",
+   "entree": {
+    "d": "non"
+   },
+   "sortie": {
+    "valeur": "non"
+   }
+  },
+  {
+   "cas": "cas 27",
+   "entree": {
+    "d": "demander"
+   },
+   "sortie": {
+    "valeur": "demander"
+   }
+  },
+  {
+   "cas": "cas 28",
+   "entree": {
+    "d": "a"
+   },
+   "sortie": {
+    "valeur": "a"
+   }
+  },
+  {
+   "cas": "cas 29",
+   "entree": {
+    "d": "<b>gras</b> et <i>x</i>"
+   },
+   "sortie": {
+    "valeur": "<b>gras<"
+   }
+  },
+  {
+   "cas": "cas 30",
+   "entree": {
+    "d": "droits"
+   },
+   "sortie": {
+    "valeur": "droits"
+   }
+  },
+  {
+   "cas": "cas 31",
+   "entree": {
+    "d": "ouvert"
+   },
+   "sortie": {
+    "valeur": "ouvert"
+   }
+  },
+  {
+   "cas": "cas 32",
+   "entree": {
+    "d": "pic de charge"
+   },
+   "sortie": {
+    "valeur": "pic de charge"
+   }
+  },
+  {
+   "cas": "cas 33",
+   "entree": {
+    "d": "a.b.c"
+   },
+   "sortie": {
+    "valeur": "a.b.c"
+   }
+  },
+  {
+   "cas": "cas 34",
+   "entree": {
+    "d": "chef.exemple.fr"
+   },
+   "sortie": {
+    "valeur": "chef.exemple.fr"
+   }
+  },
+  {
+   "cas": "cas 35",
+   "entree": {
+    "d": "2026-10-17T12:00:00"
+   },
+   "sortie": {
+    "valeur": "2026-10-17t12:00:00"
+   }
+  },
+  {
+   "cas": "cas 36",
+   "entree": {
+    "d": "__main__"
+   },
+   "sortie": {
+    "valeur": "__main__"
+   }
+  }
+ ]
+}
