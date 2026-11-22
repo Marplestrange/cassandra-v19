@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : courrier
 # ZONE       : CN
-# VERSION CN : 0.1.4  #4bed46
+# VERSION CN : 0.1.4  #5a24de
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : La boîte mail de chaque compte, par IMAP : dossiers, messages (cache des en-têtes et du texte des trois derniers mois), lecture avec un HTML nettoyé par liste blanche (rien ne s'exécute, aucune image distante n'est chargée sans accord), gestes réversibles (lu, suivi, déplacer, archiver, corbeille, copier, dossiers), brouillons, et envoi par SMTP réservé à un humain. Les identifiants sont des réglages secrets PAR COMPTE, chiffrés : une boîte appartient à une personne, jamais au serveur.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.4 empreinte=4bed46 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.4 empreinte=5a24de ▼▼▼
 [module]
 id = "courrier"
 nom = "Courrier"
@@ -120,6 +120,262 @@ defaut = 25
 minimum = 5
 maximum = 200
 portee = "societe"
+[[reglages]]
+id = "boites_max"
+libelle = "Boîtes de courrier par compte (de 1 à 5)"
+type = "entier"
+defaut = 5
+minimum = 1
+maximum = 5
+
+[[reglages]]
+id = "imap_hote_2"
+libelle = "Serveur IMAP de ma boîte (boîte 2)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_port_2"
+libelle = "Port IMAP (boîte 2)"
+type = "entier"
+defaut = 993
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "imap_chiffre_2"
+libelle = "Connexion IMAP chiffrée (SSL) (boîte 2)"
+type = "booleen"
+defaut = true
+portee = "compte"
+
+[[reglages]]
+id = "imap_identifiant_2"
+libelle = "Identifiant de ma boîte (souvent mon adresse) (boîte 2)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_mot_de_passe_2"
+libelle = "Mot de passe de ma boîte (boîte 2)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_hote_2"
+libelle = "Serveur d'envoi (SMTP) (boîte 2)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_port_2"
+libelle = "Port SMTP (465 : SSL dès la connexion ; sinon STARTTLS) (boîte 2)"
+type = "entier"
+defaut = 587
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "smtp_identifiant_2"
+libelle = "Identifiant SMTP (vide : celui de la boîte) (boîte 2)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_mot_de_passe_2"
+libelle = "Mot de passe SMTP (vide : celui de la boîte) (boîte 2)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_expediteur_2"
+libelle = "Adresse d'expédition (vide : l'identifiant de la boîte ; le fournisseur exige souvent que ce soit le compte authentifié) (boîte 2)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_hote_3"
+libelle = "Serveur IMAP de ma boîte (boîte 3)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_port_3"
+libelle = "Port IMAP (boîte 3)"
+type = "entier"
+defaut = 993
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "imap_chiffre_3"
+libelle = "Connexion IMAP chiffrée (SSL) (boîte 3)"
+type = "booleen"
+defaut = true
+portee = "compte"
+
+[[reglages]]
+id = "imap_identifiant_3"
+libelle = "Identifiant de ma boîte (souvent mon adresse) (boîte 3)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_mot_de_passe_3"
+libelle = "Mot de passe de ma boîte (boîte 3)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_hote_3"
+libelle = "Serveur d'envoi (SMTP) (boîte 3)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_port_3"
+libelle = "Port SMTP (465 : SSL dès la connexion ; sinon STARTTLS) (boîte 3)"
+type = "entier"
+defaut = 587
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "smtp_identifiant_3"
+libelle = "Identifiant SMTP (vide : celui de la boîte) (boîte 3)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_mot_de_passe_3"
+libelle = "Mot de passe SMTP (vide : celui de la boîte) (boîte 3)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_expediteur_3"
+libelle = "Adresse d'expédition (vide : l'identifiant de la boîte ; le fournisseur exige souvent que ce soit le compte authentifié) (boîte 3)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_hote_4"
+libelle = "Serveur IMAP de ma boîte (boîte 4)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_port_4"
+libelle = "Port IMAP (boîte 4)"
+type = "entier"
+defaut = 993
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "imap_chiffre_4"
+libelle = "Connexion IMAP chiffrée (SSL) (boîte 4)"
+type = "booleen"
+defaut = true
+portee = "compte"
+
+[[reglages]]
+id = "imap_identifiant_4"
+libelle = "Identifiant de ma boîte (souvent mon adresse) (boîte 4)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_mot_de_passe_4"
+libelle = "Mot de passe de ma boîte (boîte 4)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_hote_4"
+libelle = "Serveur d'envoi (SMTP) (boîte 4)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_port_4"
+libelle = "Port SMTP (465 : SSL dès la connexion ; sinon STARTTLS) (boîte 4)"
+type = "entier"
+defaut = 587
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "smtp_identifiant_4"
+libelle = "Identifiant SMTP (vide : celui de la boîte) (boîte 4)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_mot_de_passe_4"
+libelle = "Mot de passe SMTP (vide : celui de la boîte) (boîte 4)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_expediteur_4"
+libelle = "Adresse d'expédition (vide : l'identifiant de la boîte ; le fournisseur exige souvent que ce soit le compte authentifié) (boîte 4)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_hote_5"
+libelle = "Serveur IMAP de ma boîte (boîte 5)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_port_5"
+libelle = "Port IMAP (boîte 5)"
+type = "entier"
+defaut = 993
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "imap_chiffre_5"
+libelle = "Connexion IMAP chiffrée (SSL) (boîte 5)"
+type = "booleen"
+defaut = true
+portee = "compte"
+
+[[reglages]]
+id = "imap_identifiant_5"
+libelle = "Identifiant de ma boîte (souvent mon adresse) (boîte 5)"
+portee = "compte"
+
+[[reglages]]
+id = "imap_mot_de_passe_5"
+libelle = "Mot de passe de ma boîte (boîte 5)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_hote_5"
+libelle = "Serveur d'envoi (SMTP) (boîte 5)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_port_5"
+libelle = "Port SMTP (465 : SSL dès la connexion ; sinon STARTTLS) (boîte 5)"
+type = "entier"
+defaut = 587
+minimum = 1
+maximum = 65535
+portee = "compte"
+
+[[reglages]]
+id = "smtp_identifiant_5"
+libelle = "Identifiant SMTP (vide : celui de la boîte) (boîte 5)"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_mot_de_passe_5"
+libelle = "Mot de passe SMTP (vide : celui de la boîte) (boîte 5)"
+type = "secret"
+portee = "compte"
+
+[[reglages]]
+id = "smtp_expediteur_5"
+libelle = "Adresse d'expédition (vide : l'identifiant de la boîte ; le fournisseur exige souvent que ce soit le compte authentifié) (boîte 5)"
+portee = "compte"
+
 [[reglages]]
 id = "delai_s"
 libelle = "Délai d'attente d'une connexion IMAP ou SMTP, en secondes"

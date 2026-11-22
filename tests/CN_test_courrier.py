@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #b2795b
+# VERSION CN : 0.1.0  #c1f0ec
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs du module courrier : un vrai noyau, de vrais imaplib et smtplib, un serveur IMAP et un serveur SMTP de poche.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=b2795b ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=c1f0ec ▼▼▼
 """Bancs du module courrier : un vrai noyau, de vrais imaplib et smtplib, un serveur IMAP et un serveur SMTP de poche."""
 import base64
 import json
@@ -121,6 +121,39 @@ class Connexion(Monde):
         self.assertEqual(self.ex("dossiers", compte=LEO)["statut"], "echec")
         self.assertEqual(self.ex("lister", compte="cassandra")["statut"], "echec")
         self.assertEqual(self.ex("lister", compte="")["statut"], "echec")
+
+    def boite_2(self, mdp="mdp-deux"):
+        boite2 = Boite(BEA, mdp)
+        imap2 = ServeurImap(boite2)
+        self.addCleanup(imap2.arreter)
+        r = self.n.reglages
+        r.poser("courrier.imap_hote_2", "127.0.0.1", BEA)
+        r.poser("courrier.imap_port_2", imap2.port, BEA)
+        r.poser("courrier.imap_chiffre_2", False, BEA)
+        r.poser("courrier.imap_identifiant_2", BEA, BEA)
+        r.poser("courrier.imap_mot_de_passe_2", mdp, BEA)
+        return boite2
+
+    def test_une_deuxieme_boite_a_sa_propre_connexion(self):
+        boite2 = self.boite_2()
+        self.assertTrue(self.ok("tester_boite", boite=2)["ok"])
+        self.assertTrue(boite2.commandes)                         # la deuxième boîte a été jointe, pas la première
+        avant = len(self.boite.commandes)
+        self.assertTrue(self.ok("tester_boite")["ok"])
+        self.assertGreater(len(self.boite.commandes), avant)      # la première boîte reste celle d'avant
+
+    def test_une_boite_non_reglee_ou_hors_plafond_est_refusee(self):
+        self.assertFalse(self.ok("tester_boite", boite=3)["ok"])                     # réglée nulle part : « aucune boîte »
+        self.assertEqual(self.ex("dossiers", boite=6)["statut"], "echec")
+        self.assertEqual(self.ex("dossiers", boite=0)["statut"], "echec")
+        self.assertEqual(self.ex("dossiers", boite="x")["statut"], "echec")
+
+    def test_le_plafond_de_l_administrateur_borne_les_boites(self):
+        self.boite_2()
+        self.n.reglages.poser("courrier.boites_max", 1)
+        self.assertEqual(self.ex("tester_boite", boite=2)["statut"], "echec")
+        self.n.reglages.poser("courrier.boites_max", 2)
+        self.assertTrue(self.ok("tester_boite", boite=2)["ok"])
 
     def test_une_session_tombee_entre_deux_appels_est_reprise_une_fois(self):
         self.ajouter(2)
@@ -471,6 +504,22 @@ class Passe(Monde):
         self.ajouter(1, flags=(), objet="Encore")
         self.passe()
         self.assertEqual(len(self.evts("courrier.nouveau")), 3)
+
+    def test_la_passe_garde_chaque_boite_sous_sa_propre_cle(self):
+        self.ajouter(2, flags=())
+        boite2 = Boite(BEA, "mdp-deux")
+        imap2 = ServeurImap(boite2)
+        self.addCleanup(imap2.arreter)
+        boite2.ajouter("INBOX", message(objet="Dans la deuxieme"), ())
+        r = self.n.reglages
+        for nom, v in (("hote", "127.0.0.1"), ("port", imap2.port), ("chiffre", False), ("identifiant", BEA), ("mot_de_passe", "mdp-deux")):
+            r.poser("courrier.imap_%s_2" % nom, v, BEA)
+        self.passe()
+        cles = {x["compte"]: x["n"] for x in self.ctx.stockage.lire("SELECT compte, COUNT(*) n FROM messages GROUP BY compte")}
+        self.assertEqual(cles, {BEA: 2, BEA + "#2": 1})
+        self.assertEqual(self.ok("etat")["non_lus"], 2)                      # la boîte 1 ne voit pas la deuxième
+        self.assertEqual(self.ok("etat", boite=2)["non_lus"], 1)
+        self.assertEqual({e["compte"] for e in self.evts("courrier.nouveau")}, {BEA})   # l'annonce reste celle du compte
 
     def test_ce_qui_a_disparu_du_serveur_sort_du_cache(self):
         a, b = self.ajouter(2, flags=())

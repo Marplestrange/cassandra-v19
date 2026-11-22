@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : courrier
 # ZONE       : CN
-# VERSION CN : 0.1.4  #dfa26f
+# VERSION CN : 0.1.4  #bea9f4
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Le courrier : la boîte IMAP de chaque compte, son cache, ses gestes, l'envoi.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.4 empreinte=dfa26f ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.4 empreinte=bea9f4 ▼▼▼
 """Le courrier : la boîte IMAP de chaque compte, son cache, ses gestes, l'envoi.
 
 Porté de la V18 (`_imap_*`, `itare_mail_*`, `mail_*`, `_courrier_*`), avec ses leçons :
@@ -60,6 +60,9 @@ BOUCLE_LOCALE = ("127.0.0.1", "localhost", "::1")
 ENTETES = "(FLAGS RFC822.SIZE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES)])"
 
 
+BOITES_PAR_COMPTE = 5            # le manifeste déclare les réglages imap_*/smtp_* de la boîte 1 à 5 : monter ce nombre exige d'en déclarer d'autres
+
+
 class CourrierErreur(Exception):
     pass
 
@@ -69,8 +72,16 @@ def brancher(ctx):
     db = ctx.stockage
 
     # ------------------------------------------------------------------ réglages et identifiants (par compte)
-    def reglage(nom, compte, defaut=""):
-        v = ctx.reglage(nom, compte)
+    def separer(cle):
+        """(compte, n° de boîte) d'une clé de boîte : « a@b.c » est la boîte 1, « a@b.c#3 » la boîte 3 du même compte."""
+        base, _, n = str(cle).rpartition("#")
+        if base and "@" in base and n.isdigit() and 2 <= int(n) <= BOITES_PAR_COMPTE:
+            return base, int(n)
+        return str(cle), 1
+
+    def reglage(nom, cle, defaut=""):
+        compte, n = separer(cle)
+        v = ctx.reglage(nom if n == 1 else "%s_%d" % (nom, n), compte)
         return defaut if v in (None, "") else v
 
     def entier(nom, defaut):
@@ -93,6 +104,18 @@ def brancher(ctx):
         if not c or c in SYSTEME:
             raise ValueError("une boîte est celle d'un compte : aucun compte n'agit")
         return c
+
+    def cle_agit(boite=1):
+        """La clé de la boîte n° `boite` du compte qui agit. Au-delà du plafond de l'administrateur (réglage boites_max, 5 au plus) la boîte n'existe pas."""
+        compte = compte_agit()
+        try:
+            n = 1 if boite in (None, "") else int(boite)
+        except (TypeError, ValueError):
+            raise ValueError("numéro de boîte illisible")
+        plafond = max(1, min(BOITES_PAR_COMPTE, entier("boites_max", BOITES_PAR_COMPTE)))
+        if n < 1 or n > plafond:
+            raise ValueError("la boîte n° %d n'existe pas (%d au plus par compte)" % (n, plafond))
+        return compte if n == 1 else "%s#%d" % (compte, n)
 
     def boite_de(compte):
         cr = identifiants(compte)
@@ -285,8 +308,8 @@ def brancher(ctx):
         return ctx.point("entetes", {"op": "ligne", "v": v})["valeur"]
 
     # ------------------------------------------------------------------ lectures
-    def etat(c):
-        compte = compte_agit()
+    def etat(c, boite=1):
+        compte = cle_agit(boite)
         if identifiants(compte) is None:
             return {"configuree": False, "non_lus": 0, "dossiers": [], "recents": [], "passe": None, "gardes": {"total": 0, "avec_texte": 0}}
         ds = db.lire("SELECT nom, role, total, non_lus, maj FROM dossiers WHERE compte=? ORDER BY CASE WHEN upper(nom)='INBOX' THEN 0 ELSE 1 END, nom", (compte,))
@@ -299,8 +322,8 @@ def brancher(ctx):
         return {"configuree": True, "boite": identifiants(compte)[2], "non_lus": non_lus, "dossiers": ds, "recents": recents, "passe": p[0] if p else None,
                 "gardes": {"total": q["n"] or 0, "avec_texte": q["t"] or 0}}
 
-    def tester_boite(c):
-        compte = compte_agit()
+    def tester_boite(c, boite=1):
+        compte = cle_agit(boite)
         try:
             def run(m):
                 ds = lister_dossiers(m)
@@ -309,16 +332,16 @@ def brancher(ctx):
         except CourrierErreur as ex:
             return {"ok": False, "erreur": str(ex)}
 
-    def dossiers(c):
-        compte = compte_agit()
+    def dossiers(c, boite=1):
+        compte = cle_agit(boite)
         try:
             ds = dossiers_vivants(compte)
         except CourrierErreur as ex:
             raise ValueError(str(ex))
         return {"dossiers": [{k: d[k] for k in ("nom", "role", "role_ecarte", "total", "non_lus", "profondeur") if k in d} for d in ds]}
 
-    def lister(c, dossier="INBOX", limite=25, non_lus=False, decalage=0, requete="", etat=""):
-        compte = compte_agit()
+    def lister(c, dossier="INBOX", limite=25, non_lus=False, decalage=0, requete="", etat="", boite=1):
+        compte = cle_agit(boite)
         dossier = nom_dossier(dossier)
         limite, decalage = max(1, min(int(limite or 25), 200)), max(0, int(decalage or 0))
 
@@ -378,8 +401,8 @@ def brancher(ctx):
         except CourrierErreur as ex:
             raise ValueError(str(ex))
 
-    def lire(c, uid="", dossier="INBOX", html=False, images=False):
-        compte = compte_agit()
+    def lire(c, uid="", dossier="INBOX", html=False, images=False, boite=1):
+        compte = cle_agit(boite)
         dossier = nom_dossier(dossier)
         propres = o.ensemble_uid(uid)
         if len(propres) != 1:
@@ -404,8 +427,8 @@ def brancher(ctx):
         except CourrierErreur as ex:
             raise ValueError(str(ex))
 
-    def piece(c, uid="", index=0, dossier="INBOX"):
-        compte = compte_agit()
+    def piece(c, uid="", index=0, dossier="INBOX", boite=1):
+        compte = cle_agit(boite)
         dossier = nom_dossier(dossier)
         propres = o.ensemble_uid(uid)
         if len(propres) != 1:
@@ -426,8 +449,8 @@ def brancher(ctx):
         except CourrierErreur as ex:
             raise ValueError(str(ex))
 
-    def envoyes(c, limite=50):
-        compte = compte_agit()
+    def envoyes(c, limite=50, boite=1):
+        compte = cle_agit(boite)
         return {"envois": db.lire("SELECT ts, a, cc, objet, extrait, ok, raison FROM envoyes WHERE compte=? ORDER BY id DESC LIMIT ?", (compte, max(1, min(int(limite or 50), 500))))}
 
     # ------------------------------------------------------------------ gestes sur les messages
@@ -450,8 +473,8 @@ def brancher(ctx):
                 trouves += [u.decode() for u in d[0].split()]
         return trouves
 
-    def drapeau(c, uids=None, champ="seen", valeur=True, dossier="INBOX"):
-        compte = compte_agit()
+    def drapeau(c, uids=None, champ="seen", valeur=True, dossier="INBOX", boite=1):
+        compte = cle_agit(boite)
         dossier = nom_dossier(dossier)
         fl = DRAPEAUX.get(str(champ or "").lower())
         if not fl:
@@ -528,8 +551,8 @@ def brancher(ctx):
         cache_oublier(compte, source, jeu)
         return r
 
-    def deplacer(c, uids=None, destination="", dossier="INBOX"):
-        compte = compte_agit()
+    def deplacer(c, uids=None, destination="", dossier="INBOX", boite=1):
+        compte = cle_agit(boite)
         dossier, destination = nom_dossier(dossier), nom_nonvide(destination)
         jeu = o.ensemble_uid(uids)
         if not jeu:
@@ -572,8 +595,8 @@ def brancher(ctx):
                     m.expunge()
         cmd(res["compte"], run, dest, False)
 
-    def supprimer(c, uids=None, dossier="INBOX"):
-        compte = compte_agit()
+    def supprimer(c, uids=None, dossier="INBOX", boite=1):
+        compte = cle_agit(boite)
         dossier = nom_dossier(dossier)
         jeu = o.ensemble_uid(uids)
         if not jeu:
@@ -589,8 +612,8 @@ def brancher(ctx):
             raise ValueError(str(ex))
         return {"compte": compte, "source": dossier, "destination": corbeille["nom"], "uids": jeu, "ids": r["ids"], "methode": r["methode"]}
 
-    def archiver(c, uids=None, dossier="INBOX"):
-        compte = compte_agit()
+    def archiver(c, uids=None, dossier="INBOX", boite=1):
+        compte = cle_agit(boite)
         dossier = nom_dossier(dossier)
         jeu = o.ensemble_uid(uids)
         if not jeu:
@@ -605,8 +628,8 @@ def brancher(ctx):
             raise ValueError(str(ex))
         return {"compte": compte, "source": dossier, "destination": cible["nom"], "uids": jeu, "ids": r["ids"], "methode": r["methode"]}
 
-    def copier(c, uids=None, destination="", dossier="INBOX"):
-        compte = compte_agit()
+    def copier(c, uids=None, destination="", dossier="INBOX", boite=1):
+        compte = cle_agit(boite)
         dossier, destination = nom_dossier(dossier), nom_nonvide(destination)
         jeu = o.ensemble_uid(uids)
         if not jeu:
@@ -657,8 +680,8 @@ def brancher(ctx):
         oublier_dossiers(compte)
         return r
 
-    def dossier_creer(c, nom=""):
-        compte = compte_agit()
+    def dossier_creer(c, nom="", boite=1):
+        compte = cle_agit(boite)
         nom = str(nom or "").strip()
         if not nom or len(nom) > 120:
             raise ValueError("nom de dossier requis (120 caractères au plus)")
@@ -679,8 +702,8 @@ def brancher(ctx):
         cmd(res["compte"], run, "INBOX", True)
         oublier_dossiers(res["compte"])
 
-    def dossier_renommer(c, ancien="", nouveau=""):
-        compte = compte_agit()
+    def dossier_renommer(c, ancien="", nouveau="", boite=1):
+        compte = cle_agit(boite)
         ancien, nouveau = str(ancien or "").strip(), str(nouveau or "").strip()
         if not ancien or not nouveau or ancien.upper() == "INBOX":
             raise ValueError("ancien et nouveau nom requis (la boîte de réception ne se renomme pas)")
@@ -786,8 +809,8 @@ def brancher(ctx):
             msg.add_attachment(donnees, maintype=typ[0], subtype=typ[1] if len(typ) > 1 else "octet-stream", filename=nom)
         return msg, destinataires + copies
 
-    def brouillon_creer(c, a="", objet="", texte="", cc="", repond_a_message="", references=""):
-        compte = compte_agit()
+    def brouillon_creer(c, a="", objet="", texte="", cc="", repond_a_message="", references="", boite=1):
+        compte = cle_agit(boite)
         msg, _ = construire(compte, a, objet, texte, cc, repond_a_message, references)
         try:
             dossier = dossier_du_role(compte, "drafts")
@@ -825,10 +848,10 @@ def brancher(ctx):
         db.ecrire("INSERT INTO envoyes(ts, compte, a, cc, objet, extrait, ok, raison) VALUES (?,?,?,?,?,?,?,?)",
                   (time.time(), compte, str(a)[:300], str(cc)[:300], str(objet)[:300], str(texte)[:500], 1 if ok else 0, str(raison)[:300]))
 
-    def envoyer(c, a="", objet="", texte="", cc="", repond_a_message="", references=""):
-        return poster(a, objet, texte, cc, repond_a_message, references)
+    def envoyer(c, a="", objet="", texte="", cc="", repond_a_message="", references="", boite=1):
+        return poster(a, objet, texte, cc, repond_a_message, references, boite=boite)
 
-    def envoyer_mandat(c, envoi=0):
+    def envoyer_mandat(c, envoi=0, boite=1):
         """Poste, tel quel, un envoi que l'accord (ou le mandat, en mode automatique) a autorisé. L'appelant ne fournit AUCUN contenu : seulement le numéro. Le destinataire,
         l'objet, le corps et la pièce viennent de la file des mandats ; la pièce est relue par le carnet de fichiers (confinement des racines) et sa signature recomparée."""
         e = ctx.executer_lecture("mandats.envoi_a_poster", envoi=int(envoi or 0))
@@ -844,9 +867,9 @@ def brancher(ctx):
             if e.get("pj_empreinte") and signature != e["pj_empreinte"]:
                 raise ValueError("la pièce jointe a changé depuis sa préparation : relancez le mandat pour la revoir")
             pieces.append((d["chemin"], d.get("nom") or "piece"))
-        return poster(e["destinataire"], e["objet"], e["corps"], "", "", "", pieces)
+        return poster(e["destinataire"], e["objet"], e["corps"], "", "", "", pieces, boite)
 
-    def envoyer_programme(c, message=0):
+    def envoyer_programme(c, message=0, boite=1):
         """Poste, tel quel, un message que sa personne a enregistré et qui est en partance (à la main, ou à l'heure dite). L'appelant ne fournit AUCUN contenu : seulement le numéro.
         Le destinataire, l'objet, le texte et les pièces viennent du module des messages ; chaque pièce est relue par le carnet de fichiers (confinement des racines)."""
         e = ctx.executer_lecture("messages.envoi_a_poster", message=int(message or 0))
@@ -858,10 +881,10 @@ def brancher(ctx):
             if not d or not d.get("chemin"):
                 raise ValueError("la pièce jointe « %s » n'existe plus" % str(p.get("nom") or p.get("chemin") or "")[:60])
             pieces.append((d["chemin"], d.get("nom") or p.get("nom") or "piece"))
-        return poster(e["a"], e["objet"], e["corps"], e["cc"], e["repond_a_message"], e["references"], pieces)
+        return poster(e["a"], e["objet"], e["corps"], e["cc"], e["repond_a_message"], e["references"], pieces, boite)
 
-    def poster(a, objet, texte, cc, repond_a_message, references, pieces=()):
-        compte = compte_agit()
+    def poster(a, objet, texte, cc, repond_a_message, references, pieces=(), boite=1):
+        compte = cle_agit(boite)
         hote = str(reglage("smtp_hote", compte)).strip()
         ident = str(reglage("smtp_identifiant", compte) or reglage("imap_identifiant", compte)).strip()
         mdp = str(reglage("smtp_mot_de_passe", compte) or reglage("imap_mot_de_passe", compte))
@@ -900,7 +923,14 @@ def brancher(ctx):
     # ------------------------------------------------------------------ la passe de fond
     def comptes_avec_boite():
         r = ctx.executer_lecture("comptes.lister") or {}
-        return [x["compte"] for x in r.get("comptes", []) if identifiants(x["compte"]) is not None]
+        plafond = max(1, min(BOITES_PAR_COMPTE, entier("boites_max", BOITES_PAR_COMPTE)))
+        cles = []
+        for x in r.get("comptes", []):
+            for n in range(1, plafond + 1):
+                cle = x["compte"] if n == 1 else "%s#%d" % (x["compte"], n)
+                if identifiants(cle) is not None:
+                    cles.append(cle)
+        return cles
 
     def passe_compte(compte):
         t0 = time.time()
@@ -979,15 +1009,15 @@ def brancher(ctx):
         for compte in comptes_avec_boite():
             bilan = passe_compte(compte)
             for n in bilan["nouveaux"][:5]:
-                c.emettre("courrier.nouveau", objet=("courrier", compte), donnees={"uid": n["uid"], "de": n["de"], "objet": n["objet"]}, compte=compte)
+                c.emettre("courrier.nouveau", objet=("courrier", compte), donnees={"uid": n["uid"], "de": n["de"], "objet": n["objet"], "boite": separer(compte)[1]}, compte=separer(compte)[0])
             if bilan["erreur"]:
-                c.poser("courrier", compte, "Boîte de %s" % compte, etat="en_panne", donnees={"erreur": bilan["erreur"]})
+                c.poser("courrier", compte, "Boîte de %s" % compte, etat="en_panne", donnees={"erreur": bilan["erreur"]}, compte=separer(compte)[0])
             else:
-                c.poser("courrier", compte, "Boîte de %s" % compte, etat="ok", donnees={"non_lus": next((d["non_lus"] for d in db.lire("SELECT non_lus FROM dossiers WHERE compte=? AND nom='INBOX'", (compte,))), 0)})
+                c.poser("courrier", compte, "Boîte de %s" % compte, etat="ok", compte=separer(compte)[0], donnees={"non_lus": next((d["non_lus"] for d in db.lire("SELECT non_lus FROM dossiers WHERE compte=? AND nom='INBOX'", (compte,))), 0)})
 
     def det_boite(c):
         """La boîte d'un compte ne se lit plus : le constat n'est visible que de ce compte (son courrier n'est pas l'affaire des autres)."""
-        return [{"objet": ("courrier", x["id"]), "compte": x["id"], "titre": "Votre boîte mail ne se lit plus", "detail": x["donnees"].get("erreur", "")}
+        return [{"objet": ("courrier", x["id"]), "compte": separer(x["id"])[0], "titre": "Votre boîte mail ne se lit plus", "detail": x["donnees"].get("erreur", "")}
                 for x in c.lister(portee=c.TOUT, type="courrier", etat="en_panne")]
 
     # ------------------------------------------------------------------ inscription
