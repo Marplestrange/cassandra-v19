@@ -6,13 +6,13 @@
 // MAIL       : marplestrange@cassandra.center
 // MODULE     : interface
 // ZONE       : CN
-// VERSION CN : 0.1.0  #bf1aeb
+// VERSION CN : 0.1.0  #362de8
 // VERSION EC : néant
 // EC LIÉES   : néant
 // RÔLE       : tout le code de l'interface extrait de la V18, versionné.
 // MÉTHODE    : GÉNÉRÉ par outils/ui/CN_assembler.py à partir de docs/v18/CN_interface_v18.html : ne pas modifier à la main, modifier la source ou l'assembleur.
 // ══════════════════════════════════════════════════════════════════════════════
-// ▼▼▼ BORNE CN version=0.1.0 empreinte=bf1aeb ▼▼▼
+// ▼▼▼ BORNE CN version=0.1.0 empreinte=362de8 ▼▼▼
 
 // LOT 8 (B31) : UN ÉTAT PAR ÉCRAN. Ce que chaque écran retient vit ici, sous son nom — plus une
 // globale `window._…` par variable. Le préfixe du nom dit l'écran ; `divers` garde ce qui n'en a pas.
@@ -7097,7 +7097,15 @@ async function apiGet(e){
     }
     return r.json();
 }
+// Plusieurs boîtes par compte : tout appel au courrier part avec le numéro de la boîte affichée (MAIL.box), la 1 étant celle d'avant.
+function _boiteDans(e,body){
+    if(typeof MAIL==='undefined' || !(MAIL.box>1) || typeof e!=='string') return body;
+    if(e.indexOf('/api/itare/mail/')!==0 && e.indexOf('/api/courrier/')!==0) return body;
+    if(body && typeof body==='object' && !(body instanceof FormData) && body.box===undefined) return Object.assign({box:MAIL.box}, body);
+    return body;
+}
 async function apiPost(e,body){
+    body=_boiteDans(e,body);
     const r=await fetch(e,{method:'POST',headers:{'X-Session-Token':sessionId,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
     if(r.status===401){logout();throw new Error('401');}
     // Une réponse non-JSON (500 brut, page d'erreur, coupure) faisait échouer
@@ -7112,6 +7120,7 @@ async function apiPost(e,body){
 // LOT 5 (B22) : une route qui rend un FICHIER passe par ici — même jeton, même 401, et le statut
 // rendu au lieu d'un JSON.parse qui échoue. `json` est lu quand la réponse en est un (refus, 409).
 async function apiFichier(e, body){
+    body=_boiteDans(e,body);
     const r=await fetch(e,{method:'POST',headers:{'X-Session-Token':sessionId,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
     if(r.status===401){logout();throw new Error('401');}
     const ct=(r.headers.get('content-type')||'');
@@ -8187,7 +8196,7 @@ ETAT.courrier._itareMail=[];
 const MAIL = {folder:'INBOX', offset:0, limit:40, query:'', unseen:false,
               total:0, folders:[], sel:new Set(), cur:null, showImages:false,
               // La pile ouverte à l'arrivée : ce qui attend un geste de vous.
-              vue:'traiter', comptes:{}};
+              vue:'traiter', comptes:{}, box:1, boites:[]};
 // Les quatre dossiers de RÔLE, nommés en français et imbriqués sous la
 // réception — comme Roundcube. Leur nom réel reste affiché à droite : c'est lui
 // qui voyage vers le serveur, et le cacher rendrait incompréhensible un message
@@ -8226,8 +8235,28 @@ async function mailActualiser(btn){
         else toast(nv?('Boîte relevée — '+nv+' nouveau'+(nv>1?'x':'')):'Boîte relevée — rien de neuf');
     }finally{ if(btn){ btn.dataset.on=''; btn.disabled=false; } }
 }
+// Les boîtes réglées de ce compte (de 1 à 5) : on sonde « etat » de chacune, une fois ; une boîte non réglée ou au-delà du plafond n'apparaît pas.
+async function mailLoadBoites(){
+    const r=[];
+    for(let n=1;n<=5;n++){
+        try{ const d=await apiPost('/api/courrier/etat',{box:n}); if(d && d.configuree) r.push({n:n, adresse:d.boite||'', non_lus:d.non_lus||0}); }catch(e){}
+    }
+    MAIL.boites=r;
+    if(!r.some(function(x){ return x.n===MAIL.box; })) MAIL.box=1;
+}
+function _mailBoitesHtml(){
+    const b=MAIL.boites||[]; if(b.length<2) return '';
+    return '<div style="padding:8px 8px 4px"><select id="mail-boite" title="Boîte de courrier" style="width:100%" onchange="mailChoisirBoite(+this.value)">'+
+        b.map(function(x){ return '<option value="'+x.n+'"'+(x.n===MAIL.box?' selected':'')+'>Boîte '+x.n+' — '+escapeHtml(x.adresse)+(x.non_lus?' ('+x.non_lus+')':'')+'</option>'; }).join('')+'</select></div>';
+}
+function mailChoisirBoite(n){
+    if(n===MAIL.box) return;
+    MAIL.box=n; MAIL.folder='INBOX'; MAIL.offset=0; MAIL.sel.clear(); MAIL.folders=[]; MAIL.cur=null;
+    mailLoadFolders(true); mailLoad();
+}
 async function mailLoadFolders(force){
     const box=document.getElementById('mail-folders'); if(!box) return;
+    if(!MAIL._boitesLues){ MAIL._boitesLues=true; await mailLoadBoites(); }
     if(MAIL.folders.length && !force) return mailRenderFolders();
     box.innerHTML='<div style="padding:12px;font-size:11px;color:var(--txt-faint)">Chargement…</div>';
     try{
@@ -8259,7 +8288,7 @@ function mailRenderFolders(){
     const box=document.getElementById('mail-folders'); if(!box) return;
     const tous=MAIL.folders||[];
     if(!tous.length){
-        box.innerHTML='<div class="empty-state" style="padding:14px;font-size:11px">Aucun dossier.</div>';
+        box.innerHTML=_mailBoitesHtml()+'<div class="empty-state" style="padding:14px;font-size:11px">Aucun dossier.</div>';
         return;
     }
     const roles=['drafts','sent','junk','trash'];
@@ -8269,7 +8298,7 @@ function mailRenderFolders(){
         function(a,b){ return a.concat(b); }, []);
     const pris=new Set(inbox.concat(rls).map(function(f){ return f.name; }));
     const autres=tous.filter(function(f){ return !pris.has(f.name); });
-    box.innerHTML=
+    box.innerHTML=_mailBoitesHtml()+
         inbox.map(function(f){ return _mailFrow(f,false); }).join('')+
         rls.map(function(f){ return _mailFrow(f,true); }).join('')+
         (autres.length?'<div class="cr-dosl-s">Les autres</div>':'')+
