@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : courrier
 # ZONE       : CN
-# VERSION CN : 0.1.4  #bea9f4
+# VERSION CN : 0.1.4  #0097ba
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Le courrier : la boîte IMAP de chaque compte, son cache, ses gestes, l'envoi.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.4 empreinte=bea9f4 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.4 empreinte=0097ba ▼▼▼
 """Le courrier : la boîte IMAP de chaque compte, son cache, ses gestes, l'envoi.
 
 Porté de la V18 (`_imap_*`, `itare_mail_*`, `mail_*`, `_courrier_*`), avec ses leçons :
@@ -401,6 +401,17 @@ def brancher(ctx):
         except CourrierErreur as ex:
             raise ValueError(str(ex))
 
+    def societe_de(de):
+        """La société de l'expéditeur, d'après SA fiche du carnet (le champ « société » du contact) : rien si l'adresse n'est dans aucune fiche."""
+        try:
+            addr = o.adresse_parts(de)[1]
+            if not addr:
+                return ""
+            fiche = (ctx.executer_lecture("contacts.pour_adresse", adresse=addr) or {}).get("contact") or {}
+            return str(fiche.get("company") or "").strip()
+        except Exception:
+            return ""
+
     def lire(c, uid="", dossier="INBOX", html=False, images=False, boite=1):
         compte = cle_agit(boite)
         dossier = nom_dossier(dossier)
@@ -418,7 +429,7 @@ def brancher(ctx):
             r = {"uid": u, "dossier": dossier, "de": o.decoder_entete(msg.get("From")), "a": o.decoder_entete(msg.get("To")), "cc": o.decoder_entete(msg.get("Cc")),
                  "repondre_a": o.decoder_entete(msg.get("Reply-To")), "objet": o.decoder_entete(msg.get("Subject")) or "(sans objet)", "date": o.decoder_entete(msg.get("Date")),
                  "date_iso": o.date_iso(o.decoder_entete(msg.get("Date"))), "message_id": (msg.get("Message-ID") or "").strip(), "references": (msg.get("References") or "").strip(),
-                 "fil": o.cle_de_fil(msg), "texte": texte, "pieces": o.pieces_jointes(msg)}
+                 "fil": o.cle_de_fil(msg), "texte": texte, "pieces": o.pieces_jointes(msg), "societe": societe_de(o.decoder_entete(msg.get("From")))}
             if html and page:
                 r["html"], r["images_distantes"] = o.assainir_html(page, bool(images))
             return r

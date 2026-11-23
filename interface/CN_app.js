@@ -6,13 +6,13 @@
 // MAIL       : marplestrange@cassandra.center
 // MODULE     : interface
 // ZONE       : CN
-// VERSION CN : 0.1.0  #362de8
+// VERSION CN : 0.1.0  #b4f301
 // VERSION EC : néant
 // EC LIÉES   : néant
 // RÔLE       : tout le code de l'interface extrait de la V18, versionné.
 // MÉTHODE    : GÉNÉRÉ par outils/ui/CN_assembler.py à partir de docs/v18/CN_interface_v18.html : ne pas modifier à la main, modifier la source ou l'assembleur.
 // ══════════════════════════════════════════════════════════════════════════════
-// ▼▼▼ BORNE CN version=0.1.0 empreinte=362de8 ▼▼▼
+// ▼▼▼ BORNE CN version=0.1.0 empreinte=b4f301 ▼▼▼
 
 // LOT 8 (B31) : UN ÉTAT PAR ÉCRAN. Ce que chaque écran retient vit ici, sous son nom — plus une
 // globale `window._…` par variable. Le préfixe du nom dit l'écran ; `divers` garde ce qui n'en a pas.
@@ -8623,6 +8623,7 @@ function mailRenderReader(){
           '<span class="tx" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">'+
             '<b style="font-size:12.5px;color:var(--txt-strong)">'+escapeHtml(nom)+'</b>'+
             '<span style="font-size:11px;color:var(--txt-faint)">'+escapeHtml(d.from||'')+
+            (d.company?' · '+escapeHtml(d.company):'')+
             ' · '+escapeHtml(d.date||'')+'</span></span>'+
         '</div>'+
         (d.to?'<div style="font-size:10.5px;color:var(--txt-faint);margin-top:6px">À : '+

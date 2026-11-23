@@ -6,13 +6,13 @@
 // MAIL       : marplestrange@cassandra.center
 // MODULE     : interface
 // ZONE       : CN
-// VERSION CN : 0.1.0  #3dd3df
+// VERSION CN : 0.1.0  #a1130c
 // VERSION EC : néant
 // EC LIÉES   : néant
 // RÔLE       : Courrier : /api/courrier/etat, /api/itare/mail/*, /api/me/mailbox* (V18) -> capacités courrier.* et reglages.* du noyau.
 // MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 // ══════════════════════════════════════════════════════════════════════════════
-// ▼▼▼ BORNE CN version=0.1.0 empreinte=3dd3df ▼▼▼
+// ▼▼▼ BORNE CN version=0.1.0 empreinte=a1130c ▼▼▼
 /* Courrier : /api/courrier/etat, /api/itare/mail/*, /api/me/mailbox* (V18) -> capacités courrier.* et reglages.* du noyau.
    Le noyau parle français (dossier, objet, lu…), l'écran V18 anglais (folder, subject, seen…) : les adaptateurs ci-dessous font la traduction. */
 (function () {
@@ -38,7 +38,7 @@
   P("/api/itare/mail/read", "courrier.lire", {
     args: (r) => ({ boite: +(r.body.box || 1), uid: String(r.body.uid || ""), dossier: dossier(r.body), html: r.body.with_html !== false }),
     sortie: (m) => ok({ uid: m.uid, folder: m.dossier, from: m.de, to: m.a, cc: m.cc, reply_to: m.repondre_a, subject: m.objet, date: m.date, date_iso: m.date_iso, message_id: m.message_id,
-      references: m.references, thread_key: m.fil, body: m.texte, html: m.html, remote_images: m.images_distantes,
+      references: m.references, thread_key: m.fil, company: m.societe || "", body: m.texte, html: m.html, remote_images: m.images_distantes,
       attachments: (m.pieces || []).map((p) => ({ index: p.index, filename: p.nom, content_type: p.type, size: p.taille, inline: !!p.inline, cid: p.cid })) }),
   });
   P("/api/itare/mail/attachment", "courrier.piece", {

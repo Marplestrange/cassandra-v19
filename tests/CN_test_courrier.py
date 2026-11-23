@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #c1f0ec
+# VERSION CN : 0.1.0  #0b1c06
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs du module courrier : un vrai noyau, de vrais imaplib et smtplib, un serveur IMAP et un serveur SMTP de poche.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=c1f0ec ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=0b1c06 ▼▼▼
 """Bancs du module courrier : un vrai noyau, de vrais imaplib et smtplib, un serveur IMAP et un serveur SMTP de poche."""
 import base64
 import json
@@ -247,6 +247,15 @@ class Messages(Monde):
         self.assertEqual((r["texte"], r["objet"]), ("Le contenu", "Message 1"))
         self.assertNotIn("\\Seen", self.flags("INBOX", u))
         self.assertTrue(any("BODY.PEEK" in c or "BODY[]" in c or "FETCH" in c for c in self.boite.commandes))
+
+    def test_lire_deduit_la_societe_de_l_expediteur_d_apres_sa_fiche(self):
+        (u,) = self.ajouter(1, flags=(), corps="Bonjour")
+        self.assertEqual(self.ok("lire", uid=str(u))["societe"], "")                       # aucune fiche : on ne devine pas
+        vus = []
+        self.ctx.executer_lecture = lambda cap, **a: (vus.append((cap, a)) or {"trouvee": True, "contact": {"company": "Ateliers Dumas"}})
+        self.assertEqual(self.ok("lire", uid=str(u))["societe"], "Ateliers Dumas")
+        self.assertEqual(vus[0][0], "contacts.pour_adresse")
+        self.assertIn("@", vus[0][1]["adresse"])
 
     def test_lire_nettoie_le_html_et_bloque_les_images(self):
         (u,) = self.ajouter(1, html='<p onclick="x()">Salut <script>alert(1)</script><img src="http://t.fr/p.png"></p>')
