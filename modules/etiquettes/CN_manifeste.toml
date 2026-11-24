@@ -1,0 +1,82 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# TITRE      : Manifeste du module Étiquettes
+# LICENCE    : AGPL-3.0
+# AUTEUR     : Atek Drisse
+# GIT        : github.com/Marplestrange
+# MAIL       : marplestrange@cassandra.center
+# MODULE     : etiquettes
+# ZONE       : CN
+# VERSION CN : 0.1.0  #0867ed
+# VERSION EC : néant
+# EC LIÉES   : néant
+# RÔLE       : Le registre commun des étiquettes d'un compte.
+# MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
+# ══════════════════════════════════════════════════════════════════════════════
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=0867ed ▼▼▼
+[module]
+id = "etiquettes"
+nom = "Étiquettes"
+version = "0.1.0"
+noyau_min = "0.1.0"
+description = "Le registre commun des étiquettes d'un compte : un nom et une couleur, partagés par Notes, Répertoire et Courrier ; il rassemble aussi celles qu'on a posées à la main."
+confiance = "local"
+section = "gestion"
+importance = "optionnel"
+sans = "Plus de registre ni de couleurs communes ; les étiquettes posées sur les notes et les fiches restent."
+# Dépendances : un identifiant, ou une plage de version. Exemples :
+#   requiert = ["droits", "dns >=0.2, <1"]
+# Un nom de service rendu par un autre module (fournit = ["courrier"]) se requiert de la même façon.
+requiert = []
+# conflits = ["un_autre_module"]      # refusé à l'activation si celui-là est actif
+# suggere = ["un_module_utile"]       # facultatif : il sert sans être requis
+# fournit = ["mon_service"]           # un nom de service que d'autres modules peuvent requérir
+
+[[droits]]
+id = "utiliser"
+libelle = "Utiliser les étiquettes : les voir et gérer les siennes"
+defaut = true
+
+[[objets]]
+type = "etiquette"
+libelle = "Une étiquette du registre"
+
+[[capacites]]
+id = "lister"
+libelle = "Les étiquettes du compte : déclarées (avec leur couleur) et simplement utilisées, avec leur usage par module"
+risque = "lecture"
+droit = "utiliser"
+
+[[capacites]]
+id = "declarer"
+libelle = "Déclarer une étiquette (ou changer sa couleur)"
+risque = "faible"
+droit = "utiliser"
+perimetre = ["le registre du compte qui agit", "un nom court sans virgule, une couleur #rrggbb"]
+preuve = "relire l'étiquette : nom et couleur conformes"
+retour = "retirer l'étiquette que cet acte vient de créer, ou rendre sa couleur d'avant"
+paliers = ["raconter", "auto", "maitre"]
+qui = ["humain", "compte", "cassandra", "itare"]
+
+[[capacites]]
+id = "oublier"
+libelle = "Retirer une étiquette du registre (les notes et fiches qui la portent la gardent)"
+risque = "faible"
+droit = "utiliser"
+perimetre = ["le registre du compte qui agit", "aucune note ni fiche n'est modifiée"]
+preuve = "l'étiquette n'est plus déclarée"
+retour = "redéclarer l'étiquette avec sa couleur d'avant"
+paliers = ["raconter", "auto", "maitre"]
+qui = ["humain", "compte", "cassandra", "itare"]
+
+[permissions]
+stockage = true
+lectures = true
+# Ce que le module DEMANDE, dit avant l'installation (la Logithèque le montre). Il n'est pas encore cloisonné : n'écrivez que ce qui est vrai.
+# reseau = ["api.exemple.org"]
+# ecritures = ["/var/lib/mon_module"]
+# ▲▲▲ FIN BORNE CN ▲▲▲
+
+# ═══ EXPLICATIF CN / EC ══════════════════════════════════════════════════
+# CN : tout ce fichier est du nexus
+# EC : néant (aucun point d'évolution déclaré pour l'instant)
+# LIEN : à compléter (contrat, fichiers voisins)
