@@ -1,0 +1,175 @@
+<!doctype html>
+<!-- ══════════════════════════════════════════════════════════════════════════════ -->
+<!-- TITRE      : Maquette : Automatismes — 2/5, La frise des créneaux             -->
+<!-- LICENCE    : AGPL-3.0                                                          -->
+<!-- AUTEUR     : Atek Drisse                                                       -->
+<!-- GIT        : github.com/Marplestrange                                          -->
+<!-- MAIL       : marplestrange@cassandra.center                                    -->
+<!-- MODULE     : docs                                                              -->
+<!-- ZONE       : CN                                                                -->
+<!-- VERSION CN : 0.1.0  #000000                                                    -->
+<!-- VERSION EC : néant                                                             -->
+<!-- EC LIÉES   : néant                                                             -->
+<!-- RÔLE       : la refonte proposée de l'onglet « Automatismes », page 2 : la frise 24 h, où les collisions et les chevauchements se voient. -->
+<!-- MÉTHODE    : un seul fichier autonome, données fictives calquées sur Argos au 01-12-2026. Pages sœurs : accueil (le verdict), -taches, -familles, -mapping. Aucun geste n'écrit. -->
+<!-- ══════════════════════════════════════════════════════════════════════════════ -->
+<!-- ▼▼▼ BORNE CN version=0.1.0 empreinte=000000 ▼▼▼ -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Automatismes · La frise</title>
+<style>
+:root{
+  --bg:#eef1f5; --bg2:#e9edf3; --surface:rgba(255,255,255,.72); --solid:#fff;
+  --line:rgba(16,24,40,.09); --line2:rgba(16,24,40,.16);
+  --strong:#101828; --txt:#2b3646; --soft:#5a6675; --muted:#667080;
+  --accent:#0a726b; --acc10:rgba(11,124,116,.10); --violet:#6d3fd1;
+  --ok:#047857; --warn:#b45309; --danger:#be123c; --info:#0369a1;
+  --ok10:rgba(4,120,87,.10); --warn10:rgba(180,83,9,.11); --dan10:rgba(190,18,60,.09); --inf10:rgba(3,105,161,.10);
+  --shadow:0 6px 24px rgba(16,24,40,.07),0 1px 2px rgba(16,24,40,.05); --r:16px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0e1417; --bg2:#111a1e; --surface:rgba(28,38,44,.78); --solid:#182228;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.17);
+  --strong:#f1f5f7; --txt:#d3dbe0; --soft:#a6b2ba; --muted:#93a0a9;
+  --accent:#3fc7ba; --acc10:rgba(63,199,186,.12); --violet:#a78bfa;
+  --ok:#34d399; --warn:#f0a94a; --danger:#fb7185; --info:#5cb8e6;
+  --ok10:rgba(52,211,153,.12); --warn10:rgba(240,169,74,.13); --dan10:rgba(251,113,133,.13); --inf10:rgba(92,184,230,.12);
+  --shadow:0 6px 24px rgba(0,0,0,.3);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:0 0 60px 236px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1{font-size:26px;margin:0;color:var(--strong);letter-spacing:-.2px}
+h2{font-size:18px;margin:26px 0 10px;color:var(--strong)}
+.sous{margin:2px 0 0;font-size:14px;color:var(--soft)}
+a{color:var(--accent)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+code{font-size:.9em;background:var(--bg2);border-radius:6px;padding:1px 5px}
+.tete{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0 4px}
+.tete .sp{flex:1}
+.carte{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.pad{padding:14px 16px}
+.btn{background:var(--solid);border:1px solid var(--line2);border-radius:11px;padding:7px 13px;font-size:14px;color:var(--strong);cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn.mini{padding:4px 10px;font-size:12.5px;border-radius:9px}
+.fine{font-size:11.5px;color:var(--muted)}
+.note{font-size:12.5px;color:var(--soft)}
+/* ── volet gauche (réplique) ── */
+.sb{position:fixed;left:0;top:0;bottom:0;width:220px;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;overflow-y:auto}
+.sb-item{padding:7px 12px;border-radius:10px;font-size:14px;color:var(--txt);display:flex;gap:9px;align-items:center;white-space:nowrap}
+.sb-item .dot{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
+.sb-item.sel{background:var(--acc10);color:var(--accent);font-weight:650}
+.sb-grp{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 8px 6px;font-weight:650}
+.sb-sous{margin:2px 0 4px 22px;border-left:1px solid var(--line2);padding-left:6px;display:flex;flex-direction:column}
+.sb-sub{padding:5px 10px;border-radius:8px;font-size:13px;color:var(--soft);text-decoration:none;display:flex;gap:8px;align-items:center}
+.sb-sub:hover{color:var(--accent);background:var(--acc10)}
+.sb-sub.on{color:var(--accent);background:var(--acc10);font-weight:650}
+.sb-sub .mx-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.sb-sub .st{margin-left:auto;font-size:10.5px;color:var(--muted)}
+.ghost{opacity:.45}
+@media(max-width:900px){body{padding-left:20px}.sb{display:none}}
+/* ── la frise ── */
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--solid);padding:6px 14px;font:inherit;font-size:13px;color:var(--soft);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--accent);color:#fff}
+.frise{padding:18px 18px 34px}
+.frise .axe{position:relative;height:170px;border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);margin-left:36px;margin-bottom:24px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/24))}
+.frise .heure{position:absolute;bottom:-20px;font-size:10px;color:var(--muted);transform:translateX(-50%)}
+.frise .bloc{position:absolute;height:22px;border-radius:7px;font-size:10.5px;line-height:22px;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:var(--accent)}
+.frise .bloc.lourde{background:var(--violet)}
+.frise .bloc.echec{background:var(--danger)}
+.frise .bloc.coll{outline:2px solid var(--warn);outline-offset:1px}
+.frise .bloc .ch{position:absolute;inset:0;border-radius:7px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px);display:none}
+.frise .bloc.chev .ch{display:block}
+.legende{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px;font-size:11.5px;color:var(--soft);align-items:center}
+.legende i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.interdit{font-size:11px;color:var(--muted);border:1px dashed var(--line2);border-radius:8px;padding:6px 10px;display:inline-block}
+</style>
+</head>
+<body>
+
+<aside class="sb">
+  <div class="sb-item ghost"><span class="dot"></span>Mon Bureau</div>
+  <div class="sb-item ghost"><span class="dot"></span>Le Salon</div>
+  <div class="sb-grp">Supervision</div>
+  <div class="sb-item ghost"><span class="dot"></span>Vue d'ensemble</div>
+  <div class="sb-item ghost"><span class="dot"></span>Historique</div>
+  <div class="sb-item ghost"><span class="dot"></span>Sensorium</div>
+  <div class="sb-item ghost"><span class="dot"></span>Journaux</div>
+  <div class="sb-item sel"><span class="dot"></span>Automatismes</div>
+  <div class="sb-sous">
+    <a class="sb-sub" href="CN_maquette-automatismes.html"><span class="mx-dot" style="background:var(--danger)"></span>Le verdict<span class="st">3 gestes</span></a>
+    <a class="sb-sub on" href="CN_maquette-automatismes-frise.html"><span class="mx-dot" style="background:var(--warn)"></span>La frise<span class="st">1 collision</span></a>
+    <a class="sb-sub" href="CN_maquette-automatismes-taches.html"><span class="mx-dot" style="background:var(--ok)"></span>Les tâches<span class="st">32</span></a>
+    <a class="sb-sub" href="CN_maquette-automatismes-familles.html"><span class="mx-dot" style="background:var(--ok)"></span>Les familles<span class="st"></span></a>
+    <a class="sb-sub" href="CN_maquette-automatismes-mapping.html"><span class="mx-dot" style="background:transparent;border:1px dashed var(--line2)"></span>Ancienne → nouvelle<span class="st"></span></a>
+  </div>
+  <div class="sb-item ghost"><span class="dot"></span>Sites</div>
+  <div class="sb-item ghost"><span class="dot"></span>Flotte</div>
+  <div class="sb-item ghost"><span class="dot"></span>Sécurité</div>
+  <div class="sb-grp">Autonomie</div>
+  <div class="sb-item ghost"><span class="dot"></span>Évolution</div>
+  <div class="sb-item ghost"><span class="dot"></span>Proactivité</div>
+  <div class="sb-item ghost"><span class="dot"></span>Mémoire</div>
+</aside>
+
+<div class="wrap">
+  <div class="tete">
+    <div>
+      <h1>Automatismes — la frise</h1>
+      <p class="sous">Les créneaux des prochaines heures : une carte lourde se voit, une collision se lit au chapelet, un chevauchement se hachure.</p>
+    </div>
+    <div class="sp"></div>
+    <div class="seg" role="tablist">
+      <button aria-selected="true">24 heures</button>
+      <button aria-selected="false" title="Même principe, une rangée par jour : la maquette ne montre que 24 h">7 jours</button>
+    </div>
+  </div>
+
+  <div class="carte frise" style="margin-top:14px">
+    <div class="axe">
+      <span class="heure" style="left:0%">02h</span><span class="heure" style="left:12.5%">05h</span>
+      <span class="heure" style="left:25%">08h</span><span class="heure" style="left:37.5%">11h</span>
+      <span class="heure" style="left:50%">14h</span><span class="heure" style="left:62.5%">17h</span>
+      <span class="heure" style="left:75%">20h</span><span class="heure" style="left:87.5%">23h</span><span class="heure" style="left:100%">02h</span>
+
+      <!-- le créneau saturé de 03:00 : quatre lourdes empilées, cerclées -->
+      <div class="bloc lourde coll" style="left:4.2%;width:6%;top:8px" title="e2scrub_all — 03:00, ~4 min">e2scrub</div>
+      <div class="bloc echec coll" style="left:4.2%;width:5%;top:36px" title="panel cron (fastpanel) — 03:00, échec">panel cron</div>
+      <div class="bloc lourde coll" style="left:4.2%;width:9%;top:64px" title="backup-noyau — 03:00, ~10 min (dérive ×2,4)">backup-noyau</div>
+      <div class="bloc lourde coll" style="left:4.2%;width:7%;top:92px" title="sync-bases — 03:00, ~6 min">sync-bases</div>
+
+      <div class="bloc" style="left:9%;width:3.5%;top:8px" title="crowdsec hub update — 04:17">hub-update</div>
+      <div class="bloc" style="left:17.5%;width:2.5%;top:8px" title="man-db — 06:09">man-db</div>
+      <div class="bloc chev" style="left:17.4%;width:2.5%;top:36px" title="panneau (timer, chaque minute) — 1,4 min de moyenne pour un créneau d'1 min : le chapelet hachuré est le chevauchement"><span class="ch"></span></div>
+      <div class="bloc" style="left:23%;width:4%;top:64px" title="logrotate — 00:02">logrotate</div>
+      <div class="bloc" style="left:35%;width:5%;top:92px" title="sessionclean (php) — 09:39">php-session</div>
+      <div class="bloc" style="left:52%;width:4%;top:8px" title="apt-daily — 14:00">apt-daily</div>
+      <div class="bloc" style="left:77%;width:3%;top:64px" title="cloudflare-ips — tous les 2 mois, hors frise">cf-ips</div>
+    </div>
+
+    <div class="legende">
+      <span><i style="background:var(--accent)"></i>tâche tracée</span>
+      <span><i style="background:var(--violet)"></i>lourde (disque/réseau)</span>
+      <span><i style="background:var(--danger)"></i>en échec</span>
+      <span><i style="background:repeating-linear-gradient(45deg,var(--muted) 0 4px,transparent 4px 8px)"></i>se chevauche avec elle-même</span>
+      <span><i style="background:transparent;outline:2px solid var(--warn)"></i>créneau saturé (≥ 3 lourdes)</span>
+      <span style="margin-left:auto"><span class="interdit">glisser une carte propose un nouvel horaire — rien n'est écrit sans confirmation</span></span>
+    </div>
+  </div>
+
+  <div class="carte pad" style="margin-top:14px">
+    <b style="color:var(--strong)">Le geste « Étaler »</b>
+    <p class="note" style="margin:6px 0 0">La répartition est déjà calculée côté noyau (le point d'évolution <code>EC_collisions</code> propose
+    <code>e2scrub 03:00</code> · <code>panel cron 03:10</code> · <code>backup-noyau 03:20</code> · <code>sync-bases 03:30</code> —
+    on décale les minutes, jamais l'heure : une sauvegarde à 3 h a été placée là pour la fenêtre creuse).
+    Le bouton applique ces horaires via la même confirmation qu'aujourd'hui, et le verdict repart de la nouvelle relève.</p>
+  </div>
+
+  <p class="note" style="margin-top:22px"><a href="CN_maquette-automatismes.html">← Le verdict</a> · Suite : <a href="CN_maquette-automatismes-taches.html">les tâches →</a></p>
+</div>
+</body>
+</html>
+<!-- ▲▲▲ FIN BORNE CN ▲▲▲ -->

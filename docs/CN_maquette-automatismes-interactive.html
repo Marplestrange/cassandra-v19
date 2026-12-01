@@ -1,0 +1,624 @@
+<!doctype html>
+<!-- ══════════════════════════════════════════════════════════════════════════════ -->
+<!-- TITRE      : Maquette interactive : Automatismes (refonte de l'onglet)          -->
+<!-- LICENCE    : AGPL-3.0                                                          -->
+<!-- AUTEUR     : Atek Drisse                                                       -->
+<!-- GIT        : github.com/Marplestrange                                          -->
+<!-- MAIL       : marplestrange@cassandra.center                                    -->
+<!-- MODULE     : docs                                                              -->
+<!-- ZONE       : CN                                                                -->
+<!-- VERSION CN : 0.1.0  #000000                                                    -->
+<!-- VERSION EC : néant                                                             -->
+<!-- EC LIÉES   : néant                                                             -->
+<!-- RÔLE       : la refonte proposée de l'onglet « Automatismes » en UNE page interactive : le volet gauche clique, les sous-entrées changent de vue (le verdict, la frise, les tâches, les familles), une tâche ouvre sa fiche, le geste « Étaler » se démonte sous les yeux. -->
+<!-- MÉTHODE    : un seul fichier autonome, données fictives calquées sur Argos au 01-12-2026 (crontabs vides, /etc/cron.d fastpanel + e2scrub + mdadm, 15 timers systemd, planifie.db vide). AUCUN geste n'écrit : les boutons disent « maquette » et le prouvent. Pages statiques sœurs : -frise, -taches, -familles, -mapping. -->
+<!-- ══════════════════════════════════════════════════════════════════════════════ -->
+<!-- ▼▼▼ BORNE CN version=0.1.0 empreinte=000000 ▼▼▼ -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette interactive — Automatismes (refonte de l'onglet)</title>
+<style>
+:root{
+  --bg:#eef1f5; --bg2:#e9edf3; --surface:rgba(255,255,255,.72); --solid:#fff;
+  --line:rgba(16,24,40,.09); --line2:rgba(16,24,40,.16);
+  --strong:#101828; --txt:#2b3646; --soft:#5a6675; --muted:#667080;
+  --accent:#0a726b; --acc10:rgba(11,124,116,.10); --violet:#6d3fd1;
+  --ok:#047857; --warn:#b45309; --danger:#be123c; --info:#0369a1;
+  --ok10:rgba(4,120,87,.10); --warn10:rgba(180,83,9,.11); --dan10:rgba(190,18,60,.09); --inf10:rgba(3,105,161,.10);
+  --shadow:0 6px 24px rgba(16,24,40,.07),0 1px 2px rgba(16,24,40,.05); --r:16px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0e1417; --bg2:#111a1e; --surface:rgba(28,38,44,.78); --solid:#182228;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.17);
+  --strong:#f1f5f7; --txt:#d3dbe0; --soft:#a6b2ba; --muted:#93a0a9;
+  --accent:#3fc7ba; --acc10:rgba(63,199,186,.12); --violet:#a78bfa;
+  --ok:#34d399; --warn:#f0a94a; --danger:#fb7185; --info:#5cb8e6;
+  --ok10:rgba(52,211,153,.12); --warn10:rgba(240,169,74,.13); --dan10:rgba(251,113,133,.13); --inf10:rgba(92,184,230,.12);
+  --shadow:0 6px 24px rgba(0,0,0,.3);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+/* ── volet gauche ── */
+.sb{position:fixed;left:0;top:0;bottom:0;width:224px;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;overflow-y:auto;z-index:3}
+.sb-item{padding:7px 12px;border-radius:10px;font-size:14px;color:var(--txt);display:flex;gap:9px;align-items:center;white-space:nowrap;cursor:default}
+.sb-item .dot{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
+.sb-item.sel{background:var(--acc10);color:var(--accent);font-weight:650}
+.sb-grp{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 8px 6px;font-weight:650}
+.sb-sous{margin:2px 0 4px 22px;border-left:1px solid var(--line2);padding-left:6px;display:flex;flex-direction:column}
+.sb-sub{padding:5px 10px;border-radius:8px;font-size:13px;color:var(--soft);cursor:pointer;display:flex;gap:8px;align-items:center}
+.sb-sub:hover{color:var(--accent);background:var(--acc10)}
+.sb-sub.on{color:var(--accent);background:var(--acc10);font-weight:650}
+.sb-sub .mx-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.sb-sub .st{margin-left:auto;font-size:10.5px;color:var(--muted)}
+.ghost{opacity:.45}
+/* ── la page ── */
+.app{margin-left:224px;min-height:100vh;display:flex;flex-direction:column}
+.tete{padding:18px 24px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--surface);backdrop-filter:blur(10px)}
+.tete h1{font-size:22px;margin:0;color:var(--strong);letter-spacing:-.2px}
+.tete .sous{margin:1px 0 0;font-size:13px;color:var(--soft)}
+.tete .sp{flex:1}
+.vues{flex:1;overflow-y:auto;padding:16px 24px 60px;max-width:1200px}
+h2{font-size:17px;margin:22px 0 10px;color:var(--strong)}
+.carte{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.pad{padding:14px 16px}
+.btn{background:var(--solid);border:1px solid var(--line2);border-radius:11px;padding:7px 13px;font-size:13.5px;color:var(--strong);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--accent)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dgr{color:var(--danger)}
+.btn.mini{padding:4px 10px;font-size:12.5px;border-radius:9px}
+.tag{display:inline-block;font-size:10.5px;font-weight:650;letter-spacing:.4px;border:1px solid var(--line2);border-radius:999px;padding:1px 8px;color:var(--soft)}
+.tag.ok{color:var(--ok);border-color:var(--ok);background:var(--ok10)}
+.tag.warn{color:var(--warn);border-color:var(--warn);background:var(--warn10)}
+.tag.dan{color:var(--danger);border-color:var(--danger);background:var(--dan10)}
+.tag.info{color:var(--info);border-color:var(--info);background:var(--inf10)}
+.tag.src{font-weight:500}
+.fine{font-size:11.5px;color:var(--muted)}
+.note{font-size:12.5px;color:var(--soft)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+code{font-size:.9em;background:var(--bg2);border-radius:6px;padding:1px 5px}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.pill.ok{color:var(--ok);background:var(--ok10)}
+.pill.warn{color:var(--warn);background:var(--warn10)}
+.pill.dan{color:var(--danger);background:var(--dan10)}
+.pill .pt{width:7px;height:7px;border-radius:50%;background:currentColor}
+.view{display:none}
+.view.on{display:block}
+/* constats */
+.constat{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:1px solid var(--line);border-left:3px solid var(--c,var(--warn));border-radius:12px;background:var(--surface);margin-bottom:8px}
+.constat .tx{flex:1;min-width:0}
+.constat b{color:var(--strong)}
+.constat .quoi{display:block;font-size:12.5px;color:var(--soft);margin-top:2px}
+/* frise */
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--solid);padding:6px 14px;font:inherit;font-size:13px;color:var(--soft);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--accent);color:#fff}
+.frise{padding:18px 18px 34px}
+.frise .axe{position:relative;height:172px;border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);margin-left:36px;margin-bottom:24px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/24))}
+.frise .axe svg.chaines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.frise .heure{position:absolute;bottom:-20px;font-size:10px;color:var(--muted);transform:translateX(-50%)}
+.frise .bloc{position:absolute;height:22px;border-radius:7px;font-size:10.5px;line-height:22px;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:var(--accent);cursor:pointer;transition:left .5s,width .5s,background .3s}
+.frise .bloc.lourde{background:var(--violet)}
+.frise .bloc.echec{background:var(--danger)}
+.frise .bloc.coll{outline:2px solid var(--warn);outline-offset:1px}
+.frise .bloc.chev .ch{position:absolute;inset:0;border-radius:7px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px)}
+.frise .bloc:hover{filter:brightness(1.12)}
+.legende{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px;font-size:11.5px;color:var(--soft);align-items:center}
+.legende i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.interdit{font-size:11px;color:var(--muted);border:1px dashed var(--line2);border-radius:8px;padding:6px 10px;display:inline-block}
+/* liste */
+.duo{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px;margin-top:8px}
+@media(max-width:1080px){.duo{grid-template-columns:1fr}}
+.liste{overflow:hidden}
+.liste .bar{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:12px 14px;flex-wrap:wrap}
+.liste .bar input{flex:1;min-width:100px;background:var(--solid);border:1px solid var(--line2);border-radius:9px;padding:5px 10px;font:inherit;font-size:12.5px;color:var(--txt)}
+.ligne{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.ligne:hover{background:var(--bg2)}
+.ligne.sel{background:var(--acc10)}
+.ligne .stripe{width:3px;align-self:stretch;border-radius:3px;background:var(--c,var(--line2))}
+.ligne .co{flex:1;min-width:0}
+.ligne .t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ligne .t b{color:var(--strong)}
+.ligne .cmd{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"JetBrains Mono",monospace}
+.ligne .q{font-size:11.5px;color:var(--soft)}
+.ligne .rt{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.bande{display:flex;align-items:flex-end;gap:2px;height:20px}
+.bande i{width:4px;border-radius:2px;background:var(--c,var(--ok))}
+.bande i.f{background:var(--danger)}
+/* fiche */
+.fiche .tt{padding:14px 16px;border-bottom:1px solid var(--line)}
+.fiche .tt .n{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fiche .tt .n b{color:var(--strong)}
+.fiche .cmd{font-size:12px;color:var(--muted);margin-top:4px;font-family:"JetBrains Mono",monospace}
+.fiche .actes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sec{padding:12px 16px;border-top:1px solid var(--line)}
+.sec .h{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px;font-weight:650}
+dl.paires{display:grid;grid-template-columns:120px 1fr;gap:5px 12px;margin:0}
+dl.paires dt{color:var(--muted);font-size:12.5px}
+dl.paires dd{margin:0;font-size:13.5px}
+.verdict{border:1px solid var(--c,var(--line2));border-left:3px solid var(--c,var(--line2));border-radius:10px;padding:9px 12px;font-size:13px;background:color-mix(in srgb,var(--c,var(--line2)) 6%,transparent)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:6px}
+.spark i{flex:1;border-radius:2px 2px 0 0;background:var(--accent);opacity:.75}
+.spark i.f{background:var(--danger);opacity:.9}
+.rail{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;margin-top:3px;font-family:"JetBrains Mono",monospace}
+.sortie{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;max-height:150px;overflow-y:auto}
+/* toast + ruban */
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--strong);color:var(--bg);border-radius:12px;padding:10px 18px;font-size:13.5px;opacity:0;transition:.35s;z-index:9;pointer-events:none;max-width:80vw}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.ruban{position:fixed;right:16px;top:14px;z-index:5;font-size:11px;color:var(--muted);border:1px dashed var(--line2);border-radius:999px;padding:4px 12px;background:var(--surface)}
+</style>
+</head>
+<body>
+<div class="ruban">maquette · données fictives calquées sur Argos · rien n'écrit</div>
+
+<aside class="sb">
+  <div class="sb-item ghost"><span class="dot"></span>Mon Bureau</div>
+  <div class="sb-item ghost"><span class="dot"></span>Le Salon</div>
+  <div class="sb-grp">Supervision</div>
+  <div class="sb-item ghost"><span class="dot"></span>Vue d'ensemble</div>
+  <div class="sb-item ghost"><span class="dot"></span>Historique</div>
+  <div class="sb-item ghost"><span class="dot"></span>Sensorium</div>
+  <div class="sb-item ghost"><span class="dot"></span>Journaux</div>
+  <div class="sb-item sel"><span class="dot"></span>Automatismes</div>
+  <div class="sb-sous" id="sb-sous"></div>
+  <div class="sb-item ghost"><span class="dot"></span>Sites</div>
+  <div class="sb-item ghost"><span class="dot"></span>Flotte</div>
+  <div class="sb-item ghost"><span class="dot"></span>Sécurité</div>
+  <div class="sb-grp">Autonomie</div>
+  <div class="sb-item ghost"><span class="dot"></span>Évolution</div>
+  <div class="sb-item ghost"><span class="dot"></span>Proactivité</div>
+  <div class="sb-item ghost"><span class="dot"></span>Mémoire</div>
+</aside>
+
+<div class="app">
+  <div class="tete">
+    <div>
+      <h1 id="titre">Automatismes</h1>
+      <p class="sous" id="sous">Tout ce qui tourne tout seul sur ce serveur — cron, cron.d, timers systemd, tâches de Cassandra — et est-ce que ça va.</p>
+    </div>
+    <div class="sp"></div>
+    <button class="btn" id="b-maint" onclick="basculerMaintenance()">Mode maintenance</button>
+    <button class="btn" onclick="toast('Relève lancée (maquette) — rien n\'écrit, tout est fictif')">Vérifier maintenant</button>
+    <button class="btn p" onclick="toast('Maquette : le formulaire de création ne change pas — l\'agent propose, vous validez')">＋ Tâche planifiée</button>
+  </div>
+
+  <div class="vues">
+
+    <!-- ══ 1. LE VERDICT ══ -->
+    <div class="view" id="vue-verdict">
+      <div class="carte pad" style="margin-bottom:14px">
+        <b style="color:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.8px">Le parc</b>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" id="vd-parc"></div>
+      </div>
+      <div class="carte pad" style="margin-bottom:6px">
+        <b id="vd-phrase" style="color:var(--strong)"></b>
+        <span class="fine">Dernière relève à 02:31, il y a 40 s · cron : cache 45 s · timers : 60 s.</span>
+      </div>
+      <div class="carte pad" id="vd-nuit" style="margin-bottom:6px"></div>
+      <h2>Ce qui demande un geste</h2>
+      <div id="vd-gestes"></div>
+    </div>
+
+    <!-- ══ 2. LA FRISE ══ -->
+    <div class="view" id="vue-frise">
+      <div class="carte frise">
+        <div class="axe" id="frise"></div>
+        <div class="legende">
+          <span><i style="background:var(--accent)"></i>tâche tracée</span>
+          <span><i style="background:var(--violet)"></i>lourde (disque/réseau)</span>
+          <span><i style="background:var(--danger)"></i>en échec</span>
+          <span><i style="background:repeating-linear-gradient(45deg,var(--muted) 0 4px,transparent 4px 8px)"></i>se chevauche avec elle-même</span>
+          <span><i style="background:transparent;outline:2px solid var(--warn)"></i>créneau saturé (≥ 3 lourdes)</span>
+          <span><i style="background:none;border-top:2px dashed var(--accent);width:16px"></i>enchaînée après, seulement si elle réussit</span>
+          <span style="margin-left:auto"><span class="interdit">cliquer une carte ouvre sa fiche — « Étaler » dans le verdict applique la répartition</span></span>
+        </div>
+      </div>
+      <div class="carte pad" style="margin-top:14px" id="frise-etape"></div>
+    </div>
+
+    <!-- ══ 3. LES TÂCHES ══ -->
+    <div class="view" id="vue-taches">
+      <div class="duo">
+        <div class="carte liste">
+          <div class="bar">
+            <span style="font-weight:600;color:var(--strong)" id="l-n">—</span>
+            <div class="seg" id="l-seg" role="tablist"></div>
+            <input id="l-q" class="mono" placeholder="filtrer…" oninput="rendreListe()">
+          </div>
+          <div id="l-corps"></div>
+          <div class="pad fine" style="border-top:1px solid var(--line)">
+            « Sans trace » n'accuse personne : sans enrobage, cron prouve qu'il a <em>lancé</em>, jamais qu'il a réussi.
+            Le geste existe : cocher « journaliser les exécutions » sur une tâche Cassandra, « Adopter » sur une ligne système —
+            ou la purge : la table des exécutions grossit sans fin, la refonte garde 90 jours et fait tourner les compteurs
+            de la page au lieu des gigaoctets.
+          </div>
+        </div>
+        <div class="carte fiche" id="fiche"></div>
+      </div>
+    </div>
+
+    <!-- ══ 4. LES FAMILLES ══ -->
+    <div class="view" id="vue-familles">
+      <div class="carte" style="overflow:hidden;margin-bottom:14px">
+        <table>
+          <tr><th>Famille</th><th>Déclarés</th><th>État</th><th></th></tr>
+          <tr>
+            <td><b>⏱ Tâches planifiées</b><br><span class="fine">crontabs, /etc/cron.d, timers systemd — le système et Cassandra, fusionnés sur (compte, commande / unité)</span></td>
+            <td>32</td><td><span class="pill dan"><span class="pt"></span>2 en panne, 1 muette</span></td>
+            <td><button class="btn mini" onclick="aller('taches')">Voir la liste</button></td>
+          </tr>
+          <tr>
+            <td><b>💾 Sauvegardes</b><br><span class="fine">ce qui couvre les projets d'infrastructure — et ce qui n'est couvert par rien</span></td>
+            <td>4</td><td><span class="pill warn"><span class="pt"></span>1 projet sans couverture</span></td>
+            <td><button class="btn mini" onclick="toast('Maquette : les sauvegardes gardent leur page, dans le contexte de ce qu\'elles servent')">Ouvrir</button></td>
+          </tr>
+          <tr>
+            <td><b>📜 Mandats</b><br><span class="fine">ce que Cassandra est autorisée à faire seule, et jusqu'à quand</span></td>
+            <td>7</td><td><span class="pill ok"><span class="pt"></span>tout à l'heure</span></td>
+            <td><button class="btn mini" onclick="toast('Maquette : les mandats gardent leur page, dans le contexte de ce qu\'ils servent')">Ouvrir</button></td>
+          </tr>
+        </table>
+      </div>
+      <div class="carte pad">
+        <b style="color:var(--strong)">Dans l'agenda</b>
+        <p class="note" style="margin:8px 0 10px">Les automatismes se projettent dans l'agenda de Mon bureau. Douze tâches quotidiennes font
+        trois cent soixante pastilles par mois : elles y sont donc <b>repliées en une ligne par jour</b>, qui se déplie au clic —
+        <b>sauf celles en panne</b>, visibles à l'unité.</p>
+        <button class="btn" onclick="toast('Maquette : l\'agenda vit dans Mon Bureau')">Ouvrir l'agenda</button>
+      </div>
+    </div>
+
+    <!-- ══ 5. ANCIENNE → NOUVELLE ══ -->
+    <div class="view" id="vue-mapping">
+      <div class="carte pad" style="overflow-x:auto">
+        <table>
+          <tr><th>Aujourd'hui</th><th>La refonte</th><th>Ce qui change</th></tr>
+          <tr><td><b>Compteurs cliquables</b> (6 états + total)</td><td>Le verdict d'ensemble en une phrase + « ce qui demande un geste »</td><td>Les constats arrivent avec leur geste (ouvrir, étaler, planifier), pas seulement un filtre</td></tr>
+          <tr><td><b>Bande d'audit</b> en texte (chevauchements, dérive, collisions, sauvegardes manquantes)</td><td>Les mêmes constats dans « ce qui demande un geste », et <b>la frise 24 h</b> pour les voir</td><td>Une collision se lit sur la frise avant d'être comprise dans un texte ; « Étaler » applique la répartition déjà calculée (EC_collisions)</td></tr>
+          <tr><td><b>Liste cron uniquement</b> (crontabs + cron.d)</td><td><b>Trois sources fusionnées</b> : crontabs, cron.d, timers systemd + tâches Cassandra</td><td>Le sous-titre promis est tenu ; un segment par source, un filtre par source</td></tr>
+          <tr><td><b>Fiche</b> : santé, quand, cibles, surveillance, enchaînement, rattachements, sortie, exécutions, modifs</td><td>La même fiche, <b>même ordre</b>, la bande devenue sparkline, la sortie dépliable</td><td>Rien n'est perdu ; la dérive se voit d'un coup d'œil</td></tr>
+          <tr><td><b>Vue d'ensemble</b> : une famille réelle (crons) + deux renvois</td><td>Trois familles réelles : tâches planifiées, sauvegardes, mandats</td><td>La page recense ce qu'elle supervise vraiment</td></tr>
+          <tr><td><b>Identité</b> ref = (utilisateur, commande)</td><td>ref = (utilisateur, étiquette <code># cassandra-id:</code>)</td><td>Corriger une coquille dans une commande garde l'historique — aujourd'hui il est perdu</td></tr>
+          <tr><td><b>Badge</b> : « muet + cassé » côté poll, « muet + cassé + échec » côté chargement</td><td>Un seul comptage : les trois états</td><td>L'incohérence entre <code>cronPollBadge</code> et <code>cronBadge</code> disparaît</td></tr>
+          <tr><td><b>Création</b> : agent qui propose, aperçu, déstructeur confirmé</td><td>À l'identique</td><td>« Elle marchait, et la refondre n'aurait servi qu'à casser ses tests. »</td></tr>
+          <tr><td><b>Navigation</b> : deux segments internes (« Tâches » / « Vue d'ensemble »)</td><td>Des <b>sous-entrées dans le volet gauche</b>, sous « Automatismes », avec leur pastille d'état</td><td>Le motif existe (Vue d'ensemble et ses sous-entrées) ; la pile de navigation les retient déjà</td></tr>
+          <tr><td><b>Portée</b> : ce serveur, toujours</td><td>Le <b>verdict par machine</b> en tête de page (argos · orion · athena), chaque mot menant au verdict de la machine via le module flotte</td><td>La question du lundi matin à l'échelle du parc — les machines parlent déjà à Cassandra, la flotte sait déjà demander</td></tr>
+          <tr><td><b>Dette</b> : la table <code>executions</code> grossit sans fin</td><td>Une purge : 90 jours glissants, une ligne dans <code>passe()</code></td><td>La page mesure des compteurs au lieu d'accumuler des gigaoctets</td></tr>
+        </table>
+      </div>
+      <h2>Le coût</h2>
+      <div class="carte pad" style="overflow-x:auto">
+        <table>
+          <tr><th>Pièce</th><th>Travail</th></tr>
+          <tr><td><b>Courtier</b> : une commande de lecture de plus</td><td><code>lire_timers</code> — <code>systemctl list-timers --all --no-pager -o json</code>, lecture seule, posée en root comme les autres. ~40 lignes.</td></tr>
+          <tr><td><b>planifie</b> : fusionner les timers dans la vue unifiée</td><td>Chaque timer : user, unité, commande, prochaine, dernière, état. ref = (utilisateur, étiquette) pour les crons tagués, (utilisateur, unité) pour les timers, (utilisateur, commande) sinon — les refs existantes ne bougent pas. ~120 lignes + tests.</td></tr>
+          <tr><td><b>Interface</b> : quatre sous-vues au lieu de deux segments</td><td>Le rail gauche gagne quatre entrées sous « Automatismes » (le motif <code>vuAller</code> existe) ; la frise ~200 lignes ; le geste « Étaler » applique la répartition via <code>planifie.sauver</code> et sa confirmation.</td></tr>
+          <tr><td><b>Le budget nuit</b></td><td>Somme des durées moyennes des tâches de nuit (22 h → 06 h) vs la fenêtre : une ligne sous le verdict, ~30 lignes, les données sont déjà dans la fiche de chaque tâche.</td></tr>
+          <tr><td><b>« Adopter » une tâche système</b></td><td>Le pont entre les lignes cron/cron.d/timers lues et les tâches Cassandra gouvernées : pose étiquette + enrobage via <code>planifie.sauver</code>, ~80 lignes + tests.</td></tr>
+          <tr><td><b>Les enchaînements sur la frise</b></td><td>Deux flèches entre les cartes : le backend sait enchaîner (<code>reglages.apres_ref</code>, <code>planifie.suite</code>) mais c'est invisible ; ~40 lignes côté client.</td></tr>
+          <tr><td><b>Le taux de réussite 30 j</b></td><td>Un <code>GROUP BY code</code> sur la table existante, un champ de plus dans <code>planifie.fiche</code> : ~10 lignes.</td></tr>
+          <tr><td><b>Le verdict par machine</b></td><td>Une ligne de plus dans <code>planifie.resume</code> par machine joignable via flotte (le moteur d'agents interroge déjà les pairs) ; ~60 lignes, dégradé en silence si une machine ne répond pas.</td></tr>
+          <tr><td><b>La purge</b></td><td>90 jours glissants dans <code>passe()</code> (déjà appelé régulièrement), ~10 lignes + test.</td></tr>
+          <tr><td><b>Tests</b></td><td>37 tests backend à garder verts ; + tests de la fusion timers ; + un <code>tests-ui/crons.spec.js</code> — aujourd'hui l'onglet n'a aucun test UI.</td></tr>
+        </table>
+        <p class="fine" style="margin-top:10px">Ce qui ne change pas : le noyau (courtier, enrobage, spool), le schéma de base, les routes, les états, la maintenance, les enchaînements, le formulaire de création.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+// ── les données (fictives, calquées sur Argos au 01-12-2026) ──────────────────
+const ETATS = {
+  ok:      {c:'var(--ok)',     t:"À L'HEURE",  l:'à l\u2019heure'},
+  echec:   {c:'var(--danger)', t:'ÉCHEC',      l:'en échec'},
+  muet:    {c:'var(--warn)',   t:'MUET',       l:'silencieuse'},
+  inconnu: {c:'var(--info)',   t:'SANS TRACE', l:'sans trace'},
+  casse:   {c:'var(--danger)', t:'CASSÉ',      l:'cible introuvable'}
+};
+const TACHES = [
+  {id:'backup-noyau', nom:'Sauvegarde du noyau', src:'Cassandra', etat:'ok', critique:true, lourde:true,
+   expr:'0 3 * * *', humain:'chaque nuit à 03:00', cmd:"/usr/local/lib/cassandra/cron-wrap.sh cassandra-root-3f9a '/usr/bin/sqlite3 /var/cassandra/donnees/noyau.db \".backup /srv/backups/noyau-$(date +\\%F).db\"'",
+   derniere:'hier 03:00 (code 0)', prochaine:'03:00', minutes:[180],
+   runs:[[3,240,0],[4,255,0],[5,280,0],[6,310,0],[7,360,0],[8,430,0],[9,520,0],[10,605,0]],
+   taux:'96 % — 2 échecs sur 53 le mois dernier', adoptee:true,
+   derive:{avant:'4 min 10', apres:'10 min 05', facteur:'2,4', detail:'la fenêtre de nuit finira par ne plus suffire'},
+   sante:"Dernière exécution le 30-11 03:00 (code 0). <b>Et sa durée a été multipliée par 2,4</b> : 4 min 10 au début de la période, 10 min 05 en fin, sur 30 mesures. Rien n'a échoué — c'est pour cela que personne ne l'aurait vu.",
+   surveillance:{fen:'2 h', essais:'1', verrou:'oui', mail:'oui — en cas de panne ou de silence'},
+   sortie:"[cron-wrap] code 0 — 605 412 ms ; /srv/backups/noyau-2026-11-30.db (412 Mo)",
+   modifs:[["2026-11-12 14:02","atek","réglages modifiés : fenêtre, verrou"],["2026-10-05 03:40","cassandra","créée"]]},
+  {id:'panel-cron', nom:'panel cron (fastpanel)', src:'cron.d', etat:'echec',
+   expr:'*/30 * * * *', humain:'toutes les 30 min', cmd:'/usr/local/fastpanel2/fastpanel panel cron >/dev/null 2>&1',
+   derniere:'01-12 02:23 (code 2)', prochaine:'02:53', minutes:[23,53,180],
+   runs:[[1,0.8,2],[1,0.8,2],[1,0.8,2],[1,0.8,2],[1,0.9,2],[1,0.8,2]],
+   taux:'80 % — 6 échecs sur 30 le mois dernier', adoptee:false,
+   sante:"Dernière exécution en échec (code 2) le 01-12 02:23. Six échecs consécutifs depuis la nuit du 30-11.",
+   surveillance:{fen:'aucune', essais:'0', verrou:'non', mail:"pas encore — la ligne n'est pas journalisée, l'alerte resterait sans matière"},
+   sortie:"[Cassandra] code 2 — panel cron : la base « fastpanel » n'a pas répondu (connexion refusée) ; 3 tentatives internes, même code.",
+   modifs:[], noteFiche:"Ligne tenue par fastpanel : Cassandra la lit et la surveille, mais ne la réécrit pas — le planning se modifie là où il a été écrit."},
+  {id:'sec-clamav', nom:'sec-clamav', src:'timer', etat:'muet',
+   cmd:'cassandra-secu-clamav.service — /usr/bin/clamscan -r --quiet /var/www',
+   humain:'chaque samedi 02:48', derniere:'aucune trace', prochaine:'sam. 05-12', minutes:[],
+   runs:[], taux:'s/o — aucune exécution journalisée', adoptee:false,
+   sante:"Programmé chaque samedi 02:48, aucune trace depuis le 28-11 (48 h de retard). Un timer qui ne part pas ne lève aucune erreur : il se tait.",
+   surveillance:{fen:'aucune', essais:'0', verrou:'non', mail:'non'}, sortie:"(aucune trace d'exécution)", modifs:[]},
+  {id:'panneau', nom:'panneau', src:'timer', etat:'ok',
+   cmd:'cassandra-panneau.service — paneldetect : le panneau a-t-il changé',
+   humain:'toutes les 45 s', derniere:'02:31', prochaine:'02:31', minutes:[129,130,131],
+   runs:[[1,0.3,0],[1,0.3,0],[1,0.3,0],[1,0.3,0],[1,0.3,0],[1,0.3,0],[1,0.3,0],[1,0.3,0]],
+   taux:'100 % sur la fenêtre (40 j)', adoptee:false,
+   sante:"Dernière exécution le 01-12 02:31 (code 0). <b>Elle se chevauche avec elle-même</b> : 1,4 min en moyenne pour un créneau d'1 min — le verrou est actif, les démarrages en trop sont écartés.",
+   surveillance:{fen:'1 min', essais:'0', verrou:'oui', mail:'non'}, sortie:"(silence normal : rien à signaler)", modifs:[]},
+  {id:'e2scrub', nom:'e2scrub_all', src:'cron.d', etat:'inconnu', lourde:true,
+   expr:'30 3 * * 0', humain:'le dimanche 03:00', cmd:'test -e /run/systemd/system || /usr/lib/x86_64-linux-gnu/e2fsprogs/e2scrub_all_cron',
+   derniere:'—', prochaine:'dim. 03:00', minutes:[180], runs:[],
+   taux:'inconnu — non journalisée', adoptee:false,
+   sante:"Non journalisée : ni code de sortie, ni durée. cron prouve qu'il a lancé, jamais qu'il a réussi — « sans trace » n'accuse personne.",
+   surveillance:{fen:'—', essais:'—', verrou:'—', mail:'—'}, sortie:"(aucune trace : la ligne n'est pas enrobée)", modifs:[]},
+  {id:'emails-track', nom:'emails track (fastpanel)', src:'crontab', etat:'ok',
+   expr:'23 * * * *', humain:'chaque heure à :23', cmd:'/usr/local/fastpanel2/fastpanel emails track >/dev/null 2>&1',
+   derniere:'02:23', prochaine:'03:23', minutes:[23], runs:[[1,1.2,0],[1,1.1,0],[1,1.2,0],[1,1.3,0],[1,1.2,0],[1,1.1,0]],
+   taux:'100 % sur 30 j', adoptee:false,
+   sante:"Dernière exécution le 01-12 02:23 (code 0).", surveillance:{fen:'—', essais:'—', verrou:'—', mail:'—'},
+   sortie:"(aucune trace : la ligne n'est pas enrobée)", modifs:[]},
+  {id:'sync-bases', nom:'Synchronisation des bases', src:'Cassandra', etat:'ok', lourde:true,
+   expr:'0 3 * * *', humain:'chaque nuit à 03:00', cmd:'/usr/bin/rsync -a /var/cassandra/donnees/modules/ athena::cassandra/bases/',
+   derniere:'hier 03:00 (code 0)', prochaine:'03:00', minutes:[180], runs:[[6,7.5,0],[6,7.2,0],[6,7.4,0],[6,7.6,0],[6,7.3,0],[6,7.5,0]],
+   taux:'100 % sur 30 j', adoptee:true, apres:{ref:'backup-noyau', si_ok:true},
+   sante:"Dernière exécution le 30-11 03:00 (code 0).", surveillance:{fen:'30 min', essais:'1', verrou:'oui', mail:'oui'},
+   sortie:"[cron-wrap] code 0 — 7 min 28 s ; 18 bases, 3,1 Go vers athena (Syno)", modifs:[]},
+  {id:'logrotate', nom:'logrotate', src:'timer', etat:'ok',
+   cmd:'logrotate.service — la rotation des journaux', humain:'chaque nuit à 00:02',
+   derniere:'00:02', prochaine:'00:02', minutes:[1322], runs:[[1,2.1,0],[1,1.9,0],[1,2.0,0]],
+   taux:'—', adoptee:false,
+   sante:"Dernière exécution le 01-12 00:02 (code 0).", surveillance:{fen:'—', essais:'—', verrou:'—', mail:'—'},
+   sortie:"(aucune trace : le timer n'est pas enrobé)", modifs:[]},
+  {id:'hub-update', nom:'crowdsec hub update', src:'timer', etat:'ok',
+   cmd:'crowdsec-hubupdate.service — le hub de règles CrowdSec', humain:'chaque nuit à 04:17',
+   derniere:'04:17', prochaine:'04:17', minutes:[137], runs:[[1,6.5,0],[1,6.2,0],[1,6.4,0]],
+   taux:'—', adoptee:false, lourde:true,
+   sante:"Dernière exécution le 30-11 04:17 (code 0).", surveillance:{fen:'—', essais:'—', verrou:'—', mail:'—'},
+   sortie:"(aucune trace : le timer n'est pas enrobé)", modifs:[]}
+];
+const AUTRES = 23;  // les tâches supplémentaires (apt-daily, man-db, sessionclean, cf-ips, mdadm…) résumées
+const GESTES = [
+  {c:'var(--danger)', tache:'panel-cron',
+   titre:'« panel cron » (fastpanel, cron.d) est en échec — code 2, la nuit du 30-11, 6 exécutions consécutives.',
+   quoi:'Ouvrir la fiche pour voir la sortie et poser l\u2019enrobage, qui manque à toute ligne cron.d.', geste:'Ouvrir'},
+  {c:'var(--danger)', tache:'sec-clamav',
+   titre:'« sec-clamav » (timer systemd) ne s\u2019est jamais relevé — programmé chaque samedi 02:48, aucune trace depuis le 28-11.',
+   quoi:'Un timer qui ne part pas ne lève aucune erreur : il se tait. systemctl status cassandra-secu-clamav.timer.', geste:'Ouvrir'},
+  {c:'var(--warn)', tache:'backup-noyau',
+   titre:'La sauvegarde du noyau met 2,4× plus de temps qu\u2019il y a trois semaines — 4 min 10 au début de la période, 10 min 05 en fin.',
+   quoi:'Rien n\u2019a échoué — c\u2019est justement pour cela que personne ne l\u2019aurait vu. La fenêtre de nuit finira par ne plus suffire.', geste:'Ouvrir'},
+  {c:'var(--warn)', tache:null, coller:true,
+   titre:'Quatre tâches lourdes démarrent à 03:00 — e2scrub_all, panel cron, backup-noyau, sync-bases se disputent le disque.',
+   quoi:'Étalement proposé (minutes décalées, l\u2019heure creuse conservée) : e2scrub 03:00 · panel cron 03:10 · backup-noyau 03:20 · sync-bases 03:30.'}
+];
+const SOUS = [
+  ['verdict','Le verdict',3],
+  ['frise','La frise',1],
+  ['taches','Les tâches',32],
+  ['familles','Les familles',null],
+  ['mapping','Ancienne → nouvelle',null]
+];
+const SOUS_TEXTE = {verdict:'Tout ce qui tourne tout seul sur ce serveur — cron, cron.d, timers systemd, tâches de Cassandra — et est-ce que ça va.',
+  frise:'Les créneaux des prochaines heures : une carte lourde se voit, une collision se lit au chapelet.',
+  taches:'Trois sources, une seule liste : crontabs, /etc/cron.d et timers systemd, fusionnés sur (compte, commande / unité).',
+  familles:'« Qu\u2019est-ce qui tourne sans moi » : le recensement. Rien n\u2019est édité ici — chaque famille garde sa page.',
+  mapping:'Tout ce que l\u2019onglet d\u2019aujourd\u2019hui montre et fait se retrouve dans la refonte — et ce qu\u2019elle coûte.'};
+const TITRES = {verdict:'Automatismes', frise:'Automatismes — la frise', taches:'Automatismes — les tâches', familles:'Automatismes — les familles', mapping:'Ancienne page → nouvelle'};
+let vue = 'verdict', sel = 'panel-cron', etale = false, maint = false;
+
+// ── le volet gauche ───────────────────────────────────────────────────────────
+function rendreSous(){
+  document.getElementById('sb-sous').innerHTML = SOUS.map(function(s){
+    const dot = s[0]==='verdict' ? 'var(--danger)' : s[0]==='frise' ? 'var(--warn)' : 'var(--ok)';
+    return '<div class="sb-sub'+(vue===s[0]?' on':'')+'" onclick="aller(\''+s[0]+'\')">'+
+      '<span class="mx-dot" style="background:'+(s[2]==null?'transparent;border:1px dashed var(--line2)':dot)+'"></span>'+s[1]+
+      (s[2]!=null?'<span class="st">'+(s[0]==='verdict'?(etale?'3 gestes':s[2]+' gestes'):s[2])+'</span>':'')+'</div>';
+  }).join('');
+}
+function aller(v){
+  vue = v;
+  document.querySelectorAll('.view').forEach(function(e){ e.classList.remove('on'); });
+  document.getElementById('vue-'+v).classList.add('on');
+  document.getElementById('titre').textContent = TITRES[v];
+  document.getElementById('sous').textContent = SOUS_TEXTE[v];
+  rendreSous();
+  if(v==='taches' && !document.getElementById('fiche').innerHTML) rendreFiche();
+  document.querySelector('.vues').scrollTop = 0;
+}
+
+// ── le verdict ────────────────────────────────────────────────────────────────
+const PARC = [
+  {nom:'argos', ici:true, etat:'danger', texte:'2 gestes · 3 à surveiller', note:'la machine que vous regardez'},
+  {nom:'orion', ici:false, etat:'ok', texte:'RAS — 19 automatismes à l\u2019heure', note:'la V18, serveur du salon'},
+  {nom:'athena', ici:false, etat:'ok', texte:'RAS — le Syno ne planifie pas, il reçoit', note:'le stockage'}
+];
+function rendreParc(){
+  document.getElementById('vd-parc').innerHTML = PARC.map(function(m){
+    return '<span class="pill '+m.etat+'" style="cursor:pointer" onclick="toast(\''+
+      (m.ici ? 'argos — la machine que vous regardez : le verdict ci-dessous est le sien.'
+             : m.nom+' (maquette) : dans l\u2019application, ce mot mènerait au verdict de la machine via le module flotte')+
+      '" title="'+m.note+'"><span class="pt"></span><b>'+m.nom+'</b>&nbsp;· '+m.texte+(m.ici?'&nbsp;· cette machine':'')+'</span>';
+  }).join('');
+}
+const NUIT = [
+  {id:'backup-noyau', m:10}, {id:'sync-bases', m:7.5}, {id:'e2scrub', m:4},
+  {id:'hub-update', m:6.5}, {id:'logrotate', m:2}, {id:'emails-track', m:0.1}, {id:'panel-cron', m:0.01}
+];
+function rendreNuit(){
+  const total = NUIT.reduce(function(s,n){ return s+n.m; }, 0);
+  const h = Math.floor(total/60), mn = Math.round(total%60);
+  document.getElementById('vd-nuit').innerHTML =
+    '<b style="color:var(--strong)">Budget nuit</b> — la fenêtre creuse (22 h → 06 h) fait 8 h ; les tâches de nuit tracées y passent '+
+    (h?h+' h ':'')+mn+' min en moyenne. <b style="color:'+(total<240?'var(--ok)':'var(--warn)')+'">'+
+    (total<240 ? 'Il reste '+(8-h)+' h '+(60-mn)+' de marge.' : 'Ça ne tient plus : la journée commence à subir.')+'</b>'+
+    ' <span class="fine">Une ligne sous le verdict, calculée de ce que la page tient déjà — c\u2019est la conclusion de la dérive de durée : on la voit monter, ce chiffre dit quand ça déborde. Les 5 tâches « sans trace » ne comptent pas : encore une raison de les adopter.</span>';
+}
+function rendreVerdict(){
+  rendreParc(); rendreNuit();
+  document.getElementById('vd-phrase').innerHTML =
+    '32 automatismes relevés — 24 à l\u2019heure, 3 en échec ou muets, 5 sans trace, 1 cassée.'+(maint?' <span class="tag warn">MODE MAINTENANCE jusqu\u2019au 06:31</span>':'');
+  document.getElementById('vd-gestes').innerHTML = GESTES.map(function(g,i){
+    return '<div class="constat" style="--c:'+g.c+'" id="geste-'+i+'"><div class="tx"><b>'+g.titre+'</b>'+
+      '<span class="quoi">'+g.quoi+'</span></div>'+
+      (g.geste?'<button class="btn mini" onclick="ouvrirTache(\''+g.tache+'\')">'+g.geste+'</button>':'')+
+      (g.coller?'<button class="btn mini p" id="b-etale" onclick="etaler()">Étaler</button><button class="btn mini" onclick="toast(\'Maquette : ignoré — un constat refermé revient si la relève le retrouve\')">Ignorer</button>':'')+
+      '</div>';
+  }).join('');
+  document.getElementById('frise-etape').innerHTML = etale
+    ? '<b style="color:var(--ok)">✓ Étalé (maquette)</b><p class="note" style="margin:4px 0 0">e2scrub 03:00 · panel cron 03:10 · backup-noyau 03:20 · sync-bases 03:30 — les minutes sont décalées, jamais l\u2019heure : une sauvegarde à 3 h a été placée là pour la fenêtre creuse. Dans l\u2019application, ce geste passe par <code>planifie.sauver</code> avec la confirmation existante, et le verdict repart de la nouvelle relève.</p>'
+    : '<b style="color:var(--strong)">Le geste « Étaler »</b><p class="note" style="margin:4px 0 0">La répartition est déjà calculée côté noyau (le point d\u2019évolution <code>EC_collisions</code> propose e2scrub 03:00 · panel cron 03:10 · backup-noyau 03:20 · sync-bases 03:30 — on décale les minutes, jamais l\u2019heure). Le bouton l\u2019applique via <code>planifie.sauver</code> et la confirmation existante.</p>';
+}
+
+// ── la frise ──────────────────────────────────────────────────────────────────
+function px(m){ return ((m - 120 + 1440) % 1440) / 1440 * 100; }   // 02:00 = 0 %
+function rendreFrise(){
+  const rang = {e2scrub:0, 'panel-cron':1, 'backup-noyau':2, 'sync-bases':3, 'hub-update':0, 'logrotate':2, 'sessionclean':1, panneau:4};
+  const DECAL = {'panel-cron':10, 'backup-noyau':20, 'sync-bases':30};   // l'étalement : minutes décalées, l'heure de 03:00 conservée
+  let h = '';
+  [2,5,8,11,14,17,20,23].forEach(function(x,k){
+    h += '<span class="heure" style="left:'+(k*12.5)+'%">'+String(x).padStart(2,'0')+'h</span>';
+  });
+  h += '<span class="heure" style="left:100%">02h</span>';
+  const pos = {};
+  TACHES.forEach(function(t){
+    if(!t.minutes.length) return;
+    t.minutes.forEach(function(m,k){
+      const decal = etale && m>=180 && m<=200 ? (DECAL[t.id]||0) : 0;
+      m += decal;
+      const top = (rang[t.id]!==undefined ? rang[t.id] : 0) * 30 + 8;
+      const cls = 'bloc' + (t.lourde?' lourde':'') + (t.etat==='echec'?' echec':'') +
+        (!etale && m>=180 && m<=200 && ['e2scrub','panel-cron','backup-noyau','sync-bases'].indexOf(t.id)>=0 ? ' coll':'') +
+        (t.id==='panneau'?' chev':'');
+      h += '<div class="'+cls+'" style="left:'+px(m).toFixed(2)+'%;width:'+(t.minutes.length>1?'4':'6')+'%;top:'+top+'px" '+
+        'onclick="ouvrirTache(\''+t.id+'\')" title="'+t.nom+' — '+t.humain+(t.etat==='echec'?', échec':'')+'">'+t.id+'</div>';
+      pos[t.id] = {x:px(m), w:(t.minutes.length>1?4:6), y:top+11};
+    });
+  });
+  // Les enchaînements : cron ne sait pas le faire, la refonte le montre — la seconde part quand la première a réussi.
+  let sv = '<svg class="chaines" viewBox="0 0 100 172" preserveAspectRatio="none">';
+  TACHES.forEach(function(t){
+    if(!t.apres || !pos[t.apres.ref] || !pos[t.id]) return;
+    const a = pos[t.apres.ref], b = pos[t.id];
+    const x1 = a.x + a.w, y1 = a.y, x2 = b.x, y2 = b.y;
+    sv += '<path d="M '+x1+' '+y1+' C '+(x1+1.2)+' '+y1+', '+(x2-1.2)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="4 3" marker-end="url(#fle)"/>';
+  });
+  sv += '<defs><marker id="fle" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs></svg>';
+  h += sv;
+  document.getElementById('frise').innerHTML = h;
+}
+function etaler(){
+  etale = true;
+  GESTES[3].titre = 'Créneau de 03:00 étalé — e2scrub 03:00 · panel cron 03:10 · backup-noyau 03:20 · sync-bases 03:30 (maquette : rien n\u2019a été écrit).';
+  GESTES[3].quoi = 'Dans l\u2019application, ce geste passe par planifie.sauver avec la confirmation existante, puis le verdict repart de la nouvelle relève.';
+  rendreVerdict(); rendreFrise(); rendreSous();
+  toast('Étalé — maquette : rien n\u2019écrit, la vraie refonte confirme avant de poser');
+}
+
+// ── la liste et la fiche ──────────────────────────────────────────────────────
+const SEG = [['tout','Tout'],['crontab','cron'],['cron.d','cron.d'],['timer','timers'],['Cassandra','Cassandra']];
+let seg = 'tout';
+function rendreSeg(){
+  document.getElementById('l-seg').innerHTML = SEG.map(function(s){
+    return '<button aria-selected="'+(seg===s[0])+'" onclick="seg=\''+s[0]+'\';rendreSeg();rendreListe()">'+s[1]+'</button>';
+  }).join('');
+}
+function rendreListe(){
+  const q = (document.getElementById('l-q').value||'').trim().toLowerCase();
+  const js = TACHES.filter(function(t){
+    return (seg==='tout'||t.src===seg) &&
+      (!q || (t.nom+' '+t.cmd+' '+t.humain+' '+ETATS[t.etat].t).toLowerCase().includes(q));
+  });
+  document.getElementById('l-n').textContent = js.length+' tâches'+(q||seg!=='tout'?' (sur 32)':'');
+  document.getElementById('l-corps').innerHTML = js.map(function(t){
+    const s = ETATS[t.etat];
+    const bande = t.runs.length ? '<div class="bande" style="--c:'+s.c+'">'+t.runs.map(function(r){
+      return '<i style="height:'+Math.max(4,Math.min(20,Math.round(r[1]/ (t.id==='backup-noyau'?31:1.1) )))+'px" class="'+(r[2]?'f':'')+'"></i>';}).join('')+'</div>' : '';
+    return '<div class="ligne'+(sel===t.id?' sel':'')+'" style="--c:'+s.c+'" onclick="ouvrirTache(\''+t.id+'\')">'+
+      '<div class="stripe"></div><div class="co">'+
+      '<div class="t"><b>'+t.nom+'</b><span class="tag '+({ok:'ok',echec:'dan',muet:'warn',inconnu:'info',casse:'dan'}[t.etat])+'">'+s.t+'</span>'+
+      (t.critique?'<span class="tag">critique</span>':'')+'<span class="tag src">'+({crontab:'crontab root','cron.d':'cron.d',timer:'timer systemd',Cassandra:'Cassandra'}[t.src])+'</span></div>'+
+      '<div class="cmd">'+t.cmd+'</div>'+
+      '<div class="q">'+t.humain+' · dernière '+t.derniere+(t.id==='backup-noyau'?' · <em>durée ×2,4</em>':'')+'</div></div>'+
+      '<div class="rt">'+bande+'<span class="fine">→ '+t.prochaine+'</span></div></div>';
+  }).join('') + '<div class="ligne" style="cursor:default"><div class="co"><div class="q fine">+ '+AUTRES+' autres (apt-daily, man-db, sessionclean, cf-ips, mdadm, sec-crowdsec, tailscale-operateur…) — la maquette en montre neuf.</div></div></div>';
+}
+function rendreFiche(){
+  const t = TACHES.find(function(x){ return x.id===sel; }) || TACHES[0];
+  const s = ETATS[t.etat];
+  const spark = t.runs.length
+    ? '<div class="spark">'+t.runs.map(function(r){ return '<i class="'+(r[2]?'f':'')+'" style="height:'+Math.round(20+ (r[1]/ Math.max.apply(null,t.runs.map(function(x){return x[1];}))) *80)+'%"></i>'; }).join('')+'</div>'+
+      '<div class="rail"><span>'+t.runs.length+' exécutions</span><span>plus haut = plus long · rouge = code ≠ 0</span></div>' : '';
+  document.getElementById('fiche').innerHTML =
+    '<div class="tt"><div class="n"><b>'+t.nom+'</b><span class="tag '+({ok:'ok',echec:'dan',muet:'warn',inconnu:'info',casse:'dan'}[t.etat])+'">'+s.t+'</span>'+
+    '<span class="tag src">'+({crontab:'crontab root','cron.d':'cron.d',timer:'timer systemd',Cassandra:'Cassandra'}[t.src])+'</span></div>'+
+    '<div class="cmd">'+t.cmd+'</div>'+
+    '<div class="actes"><button class="btn mini p" onclick="toast(\'Maquette : « Exécuter » part pour de vrai dans l\u2019application, avec sa confirmation\')">Exécuter</button>'+
+    '<button class="btn mini" onclick="toast(\'Maquette : l\u2019essai n\u2019inscrit rien au journal — il ne maquille pas une panne en réussite\')">Essai</button>'+
+    '<button class="btn mini" onclick="toast(\'Maquette : le formulaire de création ne change pas\')">Modifier</button>'+
+    '<button class="btn mini" onclick="toast(\'Maquette : suspendre retire la ligne de la crontab, la base la garde\')">Suspendre</button>'+
+    '<span style="flex:1"></span><button class="btn mini dgr" onclick="toast(\'Maquette : la suppression est confirmée, la crontab d\u2019abord, la base ensuite\')">✕</button></div>'+
+    (t.noteFiche?'<p class="fine" style="margin:8px 0 0">'+t.noteFiche+'</p>':'')+
+    (t.src!=='Cassandra' && !t.adoptee
+      ? '<p class="fine" style="margin:8px 0 0">Cette ligne ne dépend pas de Cassandra : elle est lue et surveillée, mais ni réglable ni journalisée. '
+        +'<button class="btn mini" onclick="adopter(\''+t.id+'\')">Adopter</button> — pose l\u2019étiquette et l\u2019enrobage (avec confirmation) : elle devient une tâche Cassandra, avec historique, réglages et alerte.</p>'
+      : '')+'</div>'+
+    '<div class="sec"><div class="h">Santé</div><div class="verdict" style="--c:'+s.c+'">'+t.sante+'</div>'+spark+
+    '<dl class="paires" style="margin-top:8px"><dt>Sur 30 jours</dt><dd>'+t.taux+'</dd>'+
+    (t.apres?'<dt>Enchaînée</dt><dd>après « '+t.apres.ref+' », seulement si elle réussit</dd>':'')+'</dl></div>'+
+    '<div class="sec"><div class="h">Quand</div><dl class="paires">'+
+    (t.expr?'<dt>Planning</dt><dd>'+t.humain+' <code>'+t.expr+'</code></dd>':'<dt>Planning</dt><dd>'+t.humain+'</dd>')+
+    '<dt>Dernière</dt><dd>'+t.derniere+'</dd><dt>Compte</dt><dd><code>root</code></dd>'+
+    '<dt>Prochaines</dt><dd>'+(t.prochaine==='—'?'aucune — non projetable':t.prochaine)+'</dd></dl></div>'+
+    '<div class="sec"><div class="h">Surveillance</div><dl class="paires">'+
+    '<dt>Durée max</dt><dd>'+t.surveillance.fen+'</dd><dt>Essais</dt><dd>'+t.surveillance.essais+'</dd>'+
+    '<dt>Verrou</dt><dd>'+t.surveillance.verrou+'</dd><dt>Alerte mail</dt><dd class="fine">'+t.surveillance.mail+'</dd></dl></div>'+
+    '<div class="sec"><div class="h">Sortie de la dernière exécution</div><div class="sortie">'+t.sortie+'</div></div>'+
+    '<div class="sec"><div class="h">Journal des modifications</div>'+
+    (t.modifs.length ? t.modifs.map(function(m){ return '<div class="fine" style="margin:2px 0">'+m[0]+' — <b>'+m[1]+'</b> : '+m[2]+'</div>'; }).join('')
+      : '<p class="fine" style="margin:0">Aucune : la ligne vient de l\u2019installateur. Quand elle changera sans raison, il faudra le savoir — les lignes suivies sont relues à chaque relève et toute différence est inscrite ici.</p>')+'</div>';
+}
+function ouvrirTache(id){
+  sel = id; aller('taches'); rendreListe(); rendreFiche();
+}
+function adopter(id){
+  const t = TACHES.find(function(x){ return x.id===id; });
+  if(t){ t.adoptee = true; }
+  rendreFiche(); rendreListe();
+  toast('Adoptée (maquette) — l\u2019application pose l\u2019étiquette + l\u2019enrobage via planifie.sauver, avec confirmation, et la relève suivante lui donne un historique');
+}
+
+// ── maintenance + toast ───────────────────────────────────────────────────────
+function basculerMaintenance(){
+  maint = !maint;
+  document.getElementById('b-maint').textContent = maint ? 'Maintenance → 06:31' : 'Mode maintenance';
+  document.getElementById('b-maint').classList.toggle('p', maint);
+  rendreVerdict();
+  toast(maint ? 'Maintenance jusqu\u2019au 06:31 — les tâches non critiques sont suspendues (maquette)'
+              : 'Maintenance levée (maquette)');
+}
+function toast(m){
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('on'); }, 3200);
+}
+
+// ── départ ────────────────────────────────────────────────────────────────────
+rendreSeg(); rendreVerdict(); rendreFrise(); rendreListe(); rendreFiche(); rendreSous();
+aller('verdict');
+</script>
+</body>
+</html>
+<!-- ▲▲▲ FIN BORNE CN ▲▲▲ -->

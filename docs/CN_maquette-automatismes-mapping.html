@@ -1,0 +1,143 @@
+<!doctype html>
+<!-- ══════════════════════════════════════════════════════════════════════════════ -->
+<!-- TITRE      : Maquette : Automatismes — 5/5, Ancienne page → nouvelle, et le coût -->
+<!-- LICENCE    : AGPL-3.0                                                          -->
+<!-- AUTEUR     : Atek Drisse                                                       -->
+<!-- GIT        : github.com/Marplestrange                                          -->
+<!-- MAIL       : marplestrange@cassandra.center                                    -->
+<!-- MODULE     : docs                                                              -->
+<!-- ZONE       : CN                                                                -->
+<!-- VERSION CN : 0.1.0  #000000                                                    -->
+<!-- VERSION EC : néant                                                             -->
+<!-- EC LIÉES   : néant                                                             -->
+<!-- RÔLE       : la refonte proposée de l'onglet « Automatismes », page 5 : la correspondance ancienne page → nouvelle (rien n'est perdu) et le coût de la refonte. -->
+<!-- MÉTHODE    : un seul fichier autonome. Pages sœurs : accueil (le verdict), -frise, -taches, -familles. -->
+<!-- ══════════════════════════════════════════════════════════════════════════════ -->
+<!-- ▼▼▼ BORNE CN version=0.1.0 empreinte=000000 ▼▼▼ -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Automatismes · Ancienne → nouvelle</title>
+<style>
+:root{
+  --bg:#eef1f5; --bg2:#e9edf3; --surface:rgba(255,255,255,.72); --solid:#fff;
+  --line:rgba(16,24,40,.09); --line2:rgba(16,24,40,.16);
+  --strong:#101828; --txt:#2b3646; --soft:#5a6675; --muted:#667080;
+  --accent:#0a726b; --acc10:rgba(11,124,116,.10);
+  --ok:#047857; --warn:#b45309; --danger:#be123c;
+  --ok10:rgba(4,120,87,.10); --warn10:rgba(180,83,9,.11); --dan10:rgba(190,18,60,.09);
+  --shadow:0 6px 24px rgba(16,24,40,.07),0 1px 2px rgba(16,24,40,.05); --r:16px;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0e1417; --bg2:#111a1e; --surface:rgba(28,38,44,.78); --solid:#182228;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.17);
+  --strong:#f1f5f7; --txt:#d3dbe0; --soft:#a6b2ba; --muted:#93a0a9;
+  --accent:#3fc7ba; --acc10:rgba(63,199,186,.12);
+  --ok:#34d399; --warn:#f0a94a; --danger:#fb7185;
+  --ok10:rgba(52,211,153,.12); --warn10:rgba(240,169,74,.13); --dan10:rgba(251,113,133,.13);
+  --shadow:0 6px 24px rgba(0,0,0,.3);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:0 0 60px 236px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1{font-size:26px;margin:0;color:var(--strong);letter-spacing:-.2px}
+h2{font-size:18px;margin:26px 0 10px;color:var(--strong)}
+.sous{margin:2px 0 0;font-size:14px;color:var(--soft)}
+a{color:var(--accent)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+code{font-size:.9em;background:var(--bg2);border-radius:6px;padding:1px 5px}
+.carte{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.pad{padding:14px 16px}
+.fine{font-size:11.5px;color:var(--muted)}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}
+tr:last-child td{border-bottom:0}
+.map td:first-child{width:34%;color:var(--soft)}
+.map td b{color:var(--strong)}
+/* ── volet gauche (réplique) ── */
+.sb{position:fixed;left:0;top:0;bottom:0;width:220px;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;overflow-y:auto}
+.sb-item{padding:7px 12px;border-radius:10px;font-size:14px;color:var(--txt);display:flex;gap:9px;align-items:center;white-space:nowrap}
+.sb-item .dot{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
+.sb-item.sel{background:var(--acc10);color:var(--accent);font-weight:650}
+.sb-grp{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 8px 6px;font-weight:650}
+.sb-sous{margin:2px 0 4px 22px;border-left:1px solid var(--line2);padding-left:6px;display:flex;flex-direction:column}
+.sb-sub{padding:5px 10px;border-radius:8px;font-size:13px;color:var(--soft);text-decoration:none;display:flex;gap:8px;align-items:center}
+.sb-sub:hover{color:var(--accent);background:var(--acc10)}
+.sb-sub.on{color:var(--accent);background:var(--acc10);font-weight:650}
+.sb-sub .mx-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.sb-sub .st{margin-left:auto;font-size:10.5px;color:var(--muted)}
+.ghost{opacity:.45}
+@media(max-width:900px){body{padding-left:20px}.sb{display:none}}
+</style>
+</head>
+<body>
+
+<aside class="sb">
+  <div class="sb-item ghost"><span class="dot"></span>Mon Bureau</div>
+  <div class="sb-item ghost"><span class="dot"></span>Le Salon</div>
+  <div class="sb-grp">Supervision</div>
+  <div class="sb-item ghost"><span class="dot"></span>Vue d'ensemble</div>
+  <div class="sb-item ghost"><span class="dot"></span>Historique</div>
+  <div class="sb-item ghost"><span class="dot"></span>Sensorium</div>
+  <div class="sb-item ghost"><span class="dot"></span>Journaux</div>
+  <div class="sb-item sel"><span class="dot"></span>Automatismes</div>
+  <div class="sb-sous">
+    <a class="sb-sub" href="CN_maquette-automatismes.html"><span class="mx-dot" style="background:var(--danger)"></span>Le verdict<span class="st">3 gestes</span></a>
+    <a class="sb-sub" href="CN_maquette-automatismes-frise.html"><span class="mx-dot" style="background:var(--warn)"></span>La frise<span class="st">1 collision</span></a>
+    <a class="sb-sub" href="CN_maquette-automatismes-taches.html"><span class="mx-dot" style="background:var(--ok)"></span>Les tâches<span class="st">32</span></a>
+    <a class="sb-sub" href="CN_maquette-automatismes-familles.html"><span class="mx-dot" style="background:var(--ok)"></span>Les familles<span class="st"></span></a>
+    <a class="sb-sub on" href="CN_maquette-automatismes-mapping.html"><span class="mx-dot" style="background:transparent;border:1px dashed var(--line2)"></span>Ancienne → nouvelle<span class="st"></span></a>
+  </div>
+  <div class="sb-item ghost"><span class="dot"></span>Sites</div>
+  <div class="sb-item ghost"><span class="dot"></span>Flotte</div>
+  <div class="sb-item ghost"><span class="dot"></span>Sécurité</div>
+  <div class="sb-grp">Autonomie</div>
+  <div class="sb-item ghost"><span class="dot"></span>Évolution</div>
+  <div class="sb-item ghost"><span class="dot"></span>Proactivité</div>
+  <div class="sb-item ghost"><span class="dot"></span>Mémoire</div>
+</aside>
+
+<div class="wrap">
+  <div class="tete">
+    <div>
+      <h1>Ancienne page → nouvelle</h1>
+      <p class="sous">Tout ce que l'onglet d'aujourd'hui montre et fait se retrouve dans la refonte — rien n'est perdu.</p>
+    </div>
+  </div>
+
+  <div class="carte pad" style="margin-top:14px;overflow-x:auto">
+    <table class="map">
+      <tr><th>Aujourd'hui</th><th>La refonte</th><th>Ce qui change</th></tr>
+      <tr><td><b>Compteurs cliquables</b> (6 états + total)</td><td>Le verdict d'ensemble en une phrase + « ce qui demande un geste »</td><td>Les constats arrivent avec leur geste (ouvrir, étaler, planifier), pas seulement un filtre</td></tr>
+      <tr><td><b>Bande d'audit</b> (chevauchements, dérive, collisions, sauvegardes manquantes) en texte</td><td>Les mêmes constats dans « ce qui demande un geste », et <b>la frise 24 h</b> pour les voir</td><td>Une collision se lit sur la frise avant d'être comprise dans un texte ; « Étaler » applique la répartition déjà calculée (EC_collisions)</td></tr>
+      <tr><td><b>Liste cron uniquement</b> (crontabs + cron.d)</td><td><b>Trois sources fusionnées</b> : crontabs, cron.d, timers systemd + tâches Cassandra</td><td>Le sous-titre promis (« tout ce qui tourne tout seul ») est tenu ; un segment par source, un filtre par source</td></tr>
+      <tr><td><b>Fiche</b> : santé, quand, cibles, surveillance, enchaînement, rattachements, sortie, exécutions, modifs</td><td>La même fiche, <b>même ordre</b>, la bande devenue sparkline, la sortie dépliable</td><td>Rien n'est perdu ; la dérive se voit d'un coup d'œil</td></tr>
+      <tr><td><b>Vue d'ensemble</b> : une famille réelle (crons) + deux renvois</td><td>Trois familles réelles : tâches planifiées (les 3 sources), sauvegardes, mandats</td><td>La page recense ce qu'elle supervise vraiment</td></tr>
+      <tr><td><b>Identité</b> ref = (utilisateur, commande)</td><td>ref = (utilisateur, étiquette <code># cassandra-id:</code>)</td><td>Corriger une coquille dans une commande garde l'historique — aujourd'hui il est perdu</td></tr>
+      <tr><td><b>Badge</b> : « muet + cassé » côté poll, « muet + cassé + échec » côté chargement</td><td>Un seul comptage : les trois états</td><td>L'incohérence entre <code>cronPollBadge</code> et <code>cronBadge</code> disparaît</td></tr>
+      <tr><td><b>Création</b> : agent qui propose, aperçu, déstructeur confirmé</td><td>À l'identique</td><td>« Elle marchait, et la refondre n'aurait servi qu'à casser ses tests. »</td></tr>
+      <tr><td><b>Navigation</b> : deux segments internes (« Tâches » / « Vue d'ensemble »)</td><td>Des <b>sous-entrées dans le volet gauche</b>, sous « Automatismes », avec leur pastille d'état</td><td>Comme « Vue d'ensemble » et ses quatre sous-entrées ; la pile de navigation (navSous) les retient déjà</td></tr>
+    </table>
+  </div>
+
+  <h2>Le coût de la refonte</h2>
+  <div class="carte pad" style="overflow-x:auto">
+    <table class="map">
+      <tr><th>Pièce</th><th>Travail</th></tr>
+      <tr><td><b>Courtier</b> : une commande de lecture de plus</td><td><code>lire_timers</code> — <code>systemctl list-timers --all --no-pager -o json</code> (ou parse texte), lecture seule, posée en root comme les autres. ~40 lignes.</td></tr>
+      <tr><td><b>planifie</b> : fusionner les timers dans la vue unifiée</td><td>Chaque timer : user, unité, commande, prochaine occurrence, dernière, état (un timer qui n'a jamais partit et attendu → muet). ref = (utilisateur, étiquette) pour les crons tagués, (utilisateur, unité) pour les timers, (utilisateur, commande) sinon — les refs existantes ne bougent pas. ~120 lignes + tests.</td></tr>
+      <tr><td><b>Interface</b> : quatre sous-vues au lieu de deux segments</td><td>Le rail gauche gagne quatre entrées sous « Automatismes » (le motif existe : <code>vuAller</code>) ; chaque sous-vue est la page de la maquette. ~250 lignes de JS/CSS dans la page existante.</td></tr>
+      <tr><td><b>La frise</b></td><td>Un calcul de position déjà possible côté client avec <code>precedente</code>/<code>suivante</code> ; les cartes se placent, les collisions se hachurent. ~200 lignes.</td></tr>
+      <tr><td><b>Le geste « Étaler »</b></td><td>La répartition est déjà calculée (EC_collisions → repartition) : le bouton applique les horaires proposés via <code>planifie.sauver</code>, avec la confirmation existante.</td></tr>
+      <tr><td><b>Tests</b></td><td>37 tests backend à garder verts (aucun contrat ne change) ; + tests de la fusion timers ; + un <code>tests-ui/crons.spec.js</code> — aujourd'hui l'onglet n'a aucun test UI.</td></tr>
+    </table>
+    <p class="fine" style="margin-top:10px">Ce qui ne change pas : le noyau (courtier, enrobage, spool), le schéma de base (une table de plus si les timers veulent une trace, sinon rien), les routes, les états, la maintenance, les enchaînements, le formulaire de création.</p>
+  </div>
+
+  <p class="note" style="margin-top:22px"><a href="CN_maquette-automatismes-familles.html">← Les familles</a> · <a href="CN_maquette-automatismes.html">Retour au verdict</a></p>
+</div>
+</body>
+</html>
+<!-- ▲▲▲ FIN BORNE CN ▲▲▲ -->
