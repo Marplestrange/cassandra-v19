@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : planifie
 # ZONE       : CN
-# VERSION CN : 0.1.4  #22fe04
+# VERSION CN : 0.2.0
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Les tâches planifiées : tout ce qui tourne tout seul sur la machine, et est-ce que ça va.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.4 empreinte=22fe04 ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.0 empreinte=ebb9d5 ▼▼▼
 """Les tâches planifiées : tout ce qui tourne tout seul sur la machine, et est-ce que ça va.
 
 Porté de la V18 (`cron_*`, `_crontab_*`), avec ses leçons :
@@ -43,6 +43,9 @@ SYSTEME = ("cassandra", "itare", "noyau", "operateur")
 ETIQUETTE = "# cassandra-id:"
 ENROBAGE = "/usr/local/lib/cassandra/cron-wrap.sh"
 CACHE_S = 45
+PURGE_JOURS = 90                       # au-delà, les exécutions sortent du journal à chaque passe : sans purge, la table grossit indéfiniment
+FENETRE_NUIT_MIN = 480                 # 22 h → 6 h
+HEURES_NUIT = {22, 23, 0, 1, 2, 3, 4, 5}
 
 
 def utc():
@@ -163,18 +166,25 @@ def brancher(ctx):
             user, cmd = c.get("user") or "root", c.get("commande") or ""
             if not cmd:
                 continue
+            timer = c.get("timer") or None
             inner = cmd
-            if cmd.split() and cmd.split()[0] == ENROBAGE:
+            if not timer and cmd.split() and cmd.split()[0] == ENROBAGE:
                 try:
                     p = shlex.split(cmd)
                     inner = " ".join(p[2:]) if len(p) >= 3 else cmd
                 except ValueError:
                     pass
             ref = k.reference(user, inner)
-            mettre(ref, {"ref": ref, "utilisateur": user, "horaire": c.get("horaire") or "", "commande": inner, "description": "", "actif": 1, "derniere": "", "dernier_statut": "", "creee": None,
-                         "id": int(c["etiquette"]) if str(c.get("etiquette") or "").isdigit() else None, "enrobee": 1 if inner != cmd else 0, "sources": ["système"],
-                         "cibles_manquantes": list(c.get("manquantes") or [])})
+            d = {"ref": ref, "utilisateur": user, "horaire": c.get("horaire") or "", "commande": inner, "description": "", "actif": 1, "derniere": "", "dernier_statut": "", "creee": None,
+                 "id": int(c["etiquette"]) if str(c.get("etiquette") or "").isdigit() else None, "enrobee": 1 if inner != cmd else 0,
+                 "sources": ["systemd" if timer else "système"], "cibles_manquantes": list(c.get("manquantes") or [])}
+            if timer:
+                d["genre"] = "timer"
+                d["timer"] = dict(timer)
+            mettre(ref, d)
         manuel = dernieres()
+        d30 = (utc() - timedelta(days=30)).strftime("%Y-%m-%d %H:%M")
+        taux30 = {r["ref"]: (r["n"], r["ok"] or 0) for r in db.lire("SELECT ref, COUNT(*) AS n, SUM(CASE WHEN code=0 THEN 1 ELSE 0 END) AS ok FROM executions WHERE replace(substr(debut,1,16),'T',' ') >= ? GROUP BY ref", (d30,))}
         liens = {}
         for r in db.lire("SELECT ref, projet_id, libelle FROM liens"):
             liens.setdefault(r["ref"], []).append({"id": r["projet_id"], "nom": r["libelle"] or "?"})
@@ -189,12 +199,31 @@ def brancher(ctx):
                 j["dernier_code"] = None
             j["a_historique"] = ref in manuel
             j["cibles_manquantes"] = j.get("cibles_manquantes") or []        # constatées par root, qui voit ce que le noyau ne voit pas (/root, les scripts privés)
-            j["humain"] = k.decrire(expr, ctx.point)
-            j["prochaine"] = k.suivante(expr, now) if j["actif"] else ""
-            j["attendue_avant"] = k.precedente(expr, now) if j["actif"] else ""
+            n30, ok30 = taux30.get(ref, (0, 0))
+            j["taux"] = round(100.0 * ok30 / n30) if n30 else None            # réussites des 30 derniers jours ; None : rien de mesuré
+            j["executions_30j"] = n30
+            if j.get("genre") == "timer":
+                t = j.get("timer") or {}
+                j["prochaine"], j["attendue_avant"] = t.get("suivante") or "", t.get("derniere") or ""
+                brut = (expr or "").replace("OnCalendar=", "calendrier ").replace("OnUnitActiveSec=", "toutes les ").replace("OnBootSec=", "au démarrage + ").replace("OnStartupSec=", "au démarrage + ")
+                j["humain"] = "timer systemd « %s » : %s" % (t.get("unit") or "?", brut or "déclenchement systemd")
+                if not j["actif"] or not t.get("actif"):
+                    j["etat"], j["etat_detail"] = "désactivé", "timer systemd inactif"
+                elif j["cibles_manquantes"]:
+                    j["etat"], j["etat_detail"] = "cassé", "introuvable ou non exécutable : %s" % ", ".join(j["cibles_manquantes"][:3])
+                elif code is not None and code != 0:
+                    j["etat"], j["etat_detail"] = "échec", "dernière exécution en échec (code %s) le %s" % (code, j["derniere"] or "?")
+                elif ts:
+                    j["etat"], j["etat_detail"] = "ok", "dernière exécution le %s" % j["derniere"]
+                else:
+                    j["etat"], j["etat_detail"] = "inconnu", "timer systemd sans trace journalisée (non enrobé)"
+            else:
+                j["humain"] = k.decrire(expr, ctx.point)
+                j["prochaine"] = k.suivante(expr, now) if j["actif"] else ""
+                j["attendue_avant"] = k.precedente(expr, now) if j["actif"] else ""
+                j["etat"], j["etat_detail"] = k.etat(j, now)
             j["projets"] = liens.get(ref, [])
             j["critique"] = 1 if ref in critiques else 0
-            j["etat"], j["etat_detail"] = k.etat(j, now)
             out.append(j)
         out.sort(key=lambda x: (k.ETAT_ORDRE.get(x["etat"], 6), x.get("utilisateur") or "", x.get("commande") or ""))
         return out, erreur
@@ -299,10 +328,119 @@ def brancher(ctx):
             out.append({"id": p["id"], "nom": p.get("nom") or "?", "domaine": p.get("domaine") or ""})
         return out
 
+    def budget_nuit(jobs):
+        """La fenêtre de nuit (22 h → 6 h) contre la somme des durées moyennes de ce qui y tourne entièrement : une nuit qui déborde, c'est une journée ralentie — et aucun échec ne le dira jamais. Les tâches non journalisées n'ont pas de durée mesurée : elles sont comptées mais dites non mesurées, sans invention."""
+        taches = []
+        for j in jobs:
+            if not j["actif"]:
+                continue
+            a = k.analyser(j.get("horaire") or "")
+            if not a or not set(a[1]) <= HEURES_NUIT:
+                continue
+            ms = duree_moyenne(j["ref"])
+            taches.append({"ref": j["ref"], "libelle": (j.get("description") or j.get("commande") or j["ref"])[:80], "horaire": j.get("horaire") or "",
+                           "duree_min": round(ms / 60000.0, 1) if ms else None, "mesuree": 1 if ms else 0})
+        consomme = sum(t["duree_min"] or 0 for t in taches)
+        return {"fenetre_min": FENETRE_NUIT_MIN, "consomme_min": round(consomme, 1), "depasse": consomme > FENETRE_NUIT_MIN,
+                "taches": sorted(taches, key=lambda t: -(t["duree_min"] or 0)), "non_mesurees": [t["libelle"] for t in taches if not t["mesuree"]]}
+
     def audit(c):
         reservee()
         jobs = unifiee_interne()[0]
-        return {"collisions": [dict(x, repartition=k.repartir(x)) for x in k.collisions(jobs, ctx.point)], "sauvegardes_manquantes": manquantes_sauvegardes(jobs)}
+        return {"collisions": [dict(x, repartition=k.repartir(x)) for x in k.collisions(jobs, ctx.point)], "sauvegardes_manquantes": manquantes_sauvegardes(jobs),
+                "budget_nuit": budget_nuit(jobs)}
+
+    def frise(c, heures=24):
+        """Les déclenchements des prochaines heures, un segment par occurrence : la frise montre les collisions (même minute) et les chevauchements (durée > intervalle). Une tâche au-delà de 24 occurrences sur la période est dite « diffus » : dessinée, elle noierait la frise. Les timers systemd apportent leur prochaine occurrence ; les plannings non projetables n'apportent rien."""
+        reservee()
+        jobs = unifiee_interne()[0]
+        debut = utc().replace(second=0, microsecond=0)
+        fin = debut + timedelta(hours=max(1, min(int(heures or 24), 48)))
+        segments, diffus = [], []
+        for j in jobs:
+            if not j["actif"]:
+                continue
+            libelle = (j.get("description") or j.get("commande") or j["ref"])[:80]
+            moy = duree_moyenne(j["ref"])
+            duree = round(moy / 60000.0, 1) if moy else None
+            base = {"ref": j["ref"], "libelle": libelle, "duree_min": duree, "critique": j["critique"], "sources": j["sources"],
+                    "lourde": 1 if k.LOURDES.search(j.get("commande") or "") else 0}
+            a = k.analyser(j.get("horaire") or "")
+            if a:
+                mins, hours, jour_ok = a
+                ats = []
+                for dj in range((fin - debut).days + 1):
+                    jour = debut + timedelta(days=dj)
+                    for h in hours:
+                        for m in mins:
+                            t = jour.replace(hour=h, minute=m)
+                            if debut <= t <= fin and jour_ok(t):
+                                ats.append(t)
+                if len(ats) > 24:
+                    diffus.append({"ref": j["ref"], "libelle": libelle, "occurrences": len(ats), "horaire": j.get("horaire") or ""})
+                    continue
+                for t in ats:
+                    segments.append(dict(base, at=t.strftime("%H:%M")))
+            elif j.get("genre") == "timer":
+                t = (j.get("timer") or {}).get("suivante") or ""
+                try:
+                    tt = datetime.strptime(t[:16], "%Y-%m-%d %H:%M")
+                except ValueError:
+                    continue
+                if debut <= tt <= fin:
+                    segments.append(dict(base, at=tt.strftime("%H:%M")))
+        segments.sort(key=lambda s: (s["at"], s["libelle"]))
+        return {"debut": debut.strftime("%Y-%m-%d %H:%M"), "fin": fin.strftime("%Y-%m-%d %H:%M"), "segments": segments, "diffus": diffus}
+
+    def adopter(c, ref="", nom=""):
+        """Prend en charge une tâche du système : la ligne d'origine est retirée de la crontab et réécrite enrobée (donc journalisée) et étiquetée, même horaire, même commande — son historique, rattaché à la même référence, survit. Refusé pour cron.d et les timers systemd : ces fichiers ne sont pas à nous ; une commande destructrice se pose à la main, jamais par un geste automatique."""
+        reservee()
+        j = trouver(ref)
+        if j.get("genre") == "timer" or any((s or "").startswith("cron.d") for s in (j.get("sources") or [])):
+            raise ValueError("tâche d'un fichier géré par le système (cron.d ou timer systemd) : elle ne peut pas être adoptée — créez une tâche Cassandra équivalente")
+        if j.get("id"):
+            raise ValueError("cette tâche est déjà suivie par Cassandra")
+        user = j.get("utilisateur") or "root"
+        expr, cmd = (j.get("horaire") or "").strip(), (j.get("commande") or "").strip()
+        ok, e = k.valider(expr, cmd)
+        if not ok:
+            raise ValueError("non transposable : %s" % e)
+        danger = k.destructeur(cmd)
+        if danger:
+            raise ValueError("commande destructrice (%s) : créez la tâche à la main, avec l'accord qu'elle exige" % danger)
+        lignes = table(user).splitlines()
+        origin = [l for l in lignes if l.strip() == "%s %s" % (expr, cmd)]
+        if len(origin) != 1:
+            raise ValueError("la ligne d'origine n'est pas retrouvée à l'identique dans la crontab de %s : adoption refusée, sinon la tâche tournerait deux fois" % user)
+        avant_ligne = origin[0]
+        desc = (str(nom or "").strip() or "Tâche système : %s" % cmd)[:200]
+        nid = db.ecrire("INSERT INTO naturelles(description, horaire, commande, utilisateur, actif, enrobee, cree) VALUES (?,?,?,?,?,?,?)", (desc, e, cmd, user, 1, 1, time.time()))
+        refn = k.reference(user, cmd)
+        try:
+            appliquer(user, nid, e, cmd, True, True, refn, retirer=avant_ligne)
+        except Exception:
+            db.ecrire("DELETE FROM naturelles WHERE id=?", (nid,))
+            raise
+        modif(refn, "adoptée (tâche du système, enrobée et journalisée)")
+        return {"id": nid, "ref": refn, "avant_ligne": avant_ligne, "description": desc, "utilisateur": user}
+
+    def prouver_adopter(c, res):
+        r = db.lire("SELECT utilisateur FROM naturelles WHERE id=?", (res["id"],))
+        if not r:
+            return False
+        lignes = table(r[0]["utilisateur"]).splitlines()
+        return preuve_ligne(r[0]["utilisateur"], res["id"], True) and res["avant_ligne"] not in lignes
+
+    def defaire_adopter(c, res):
+        r = db.lire("SELECT * FROM naturelles WHERE id=?", (res["id"],))
+        if not r:
+            return
+        a = dict(r[0])
+        lignes = [l for l in table(a["utilisateur"]).splitlines() if ("%s%d" % (ETIQUETTE, a["id"])) not in l]
+        lignes.append(res["avant_ligne"])
+        ecrire_table(a["utilisateur"], "\n".join(l for l in lignes if l.strip() != "") + "\n")
+        db.ecrire("DELETE FROM naturelles WHERE id=?", (a["id"],))
+        oublier_cache()
 
     def apercu(c, expression="", nombre=5):
         reservee()
@@ -325,11 +463,15 @@ def brancher(ctx):
                 "maintenance": maintenance_etat(c), "source_systeme": {"ok": not erreur, "erreur": erreur}}
 
     # ------------------------------------------------------------------ écrire la crontab, une ligne à la fois
-    def appliquer(user, id_, expr, commande, actif, enrobee, ref):
+    def appliquer(user, id_, expr, commande, actif, enrobee, ref, retirer=""):
         """Réécrit LA ligne de ce cron dans la crontab de l'utilisateur, sans toucher aux autres. Toute ligne portant la même étiquette est retirée d'abord : une modification remplace, elle n'empile pas.
+        `retirer` : une ligne d'origine à retirer AUSSI (l'adoption d'une tâche du système, qui réécrit sa ligne enrobée — sinon elle tournerait deux fois).
         Un cron désactivé disparaît de la crontab mais reste en base : sinon « désactiver » perdrait la définition."""
         etiquette = "%s%d" % (ETIQUETTE, int(id_))
         gardees = [l for l in table(user).splitlines() if etiquette not in l]
+        if retirer:
+            r = retirer.strip()
+            gardees = [l for l in gardees if l.strip() != r]
         if actif:
             cmd = commande.strip()
             if enrobee:
@@ -660,7 +802,11 @@ def brancher(ctx):
             db.ecrire("UPDATE maintenance SET fin='' WHERE id=1")
             if donnees() and os.path.exists(os.path.join(donnees(), "cron-maintenance")):
                 os.remove(os.path.join(donnees(), "cron-maintenance"))
-        return {"ingerees": n, "suite": len(s["lancees"])}
+        limite = (utc() - timedelta(days=PURGE_JOURS)).strftime("%Y-%m-%d %H:%M")
+        avant = db.lire("SELECT COUNT(*) AS n FROM executions WHERE replace(substr(debut,1,16),'T',' ') < ?", (limite,))[0]["n"]
+        if avant:
+            db.ecrire("DELETE FROM executions WHERE replace(substr(debut,1,16),'T',' ') < ?", (limite,))
+        return {"ingerees": n, "suite": len(s["lancees"]), "purgees": avant}
 
     def det_pannes(c):
         """Une tâche cassée, en échec ou muette ; une dérive de durée ; un chevauchement. Un constat par ligne, qui se referme seul quand l'état revient."""
@@ -687,7 +833,7 @@ def brancher(ctx):
     c.moteur("passe", passe)
     c.detecteur("taches_en_panne", det_pannes)
     for cid, f in (("unifiee", unifiee), ("fiche", fiche), ("historique", historique), ("reglages", reglages), ("chevauchements", chevauchements), ("audit", audit), ("serie", serie), ("apercu", apercu),
-                   ("maintenance_etat", maintenance_etat), ("resume", resume)):
+                   ("maintenance_etat", maintenance_etat), ("resume", resume), ("frise", frise)):
         c.implementer(cid, f)
     c.implementer("sauver", sauver, prouver_sauvee, defaire_sauvee, simuler=lambda x, description="", horaire="", **_: "poserait la tâche « %s » (%s)" % (description, horaire))
     c.implementer("basculer", basculer, prouver_basculee, defaire_basculee, simuler=lambda x, id=0, actif=True, **_: "%s la tâche %s" % ("réactiverait" if actif else "désactiverait", id))
@@ -698,6 +844,7 @@ def brancher(ctx):
     c.implementer("reglages_poser", reglages_poser, prouver_reglages, defaire_reglages, simuler=lambda x, ref="", **_: "réglerait verrou, fenêtre et enchaînement de %s" % ref)
     c.implementer("maintenance", maintenance, prouver_maintenance, defaire_maintenance, simuler=lambda x, actif=True, heures=4, **_: ("suspendrait les tâches %d h" % heures) if actif else "lèverait la maintenance")
     c.implementer("executer", executer, prouver_executee, defaire_executee, simuler=lambda x, ref="", **_: "lancerait une fois la tâche %s, tout de suite" % ref)
+    c.implementer("adopter", adopter, prouver_adopter, defaire_adopter, simuler=lambda x, ref="", **_: "adopterait la tâche du système %s : ligne enrobée et journalisée, même horaire" % ref)
 # ▲▲▲ FIN BORNE CN ▲▲▲
 
 # ═══ EXPLICATIF CN / EC ═══════════════════════════════════════════════════════

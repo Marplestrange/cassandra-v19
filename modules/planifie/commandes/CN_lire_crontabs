@@ -1,6 +1,8 @@
 #!/usr/bin/python3
-# Lit les tâches planifiées de TOUS les utilisateurs (crontabs et /etc/cron.d), à root. Ne modifie rien. Sortie : un tableau JSON
-# [{"user", "horaire", "commande", "source", "etiquette"}]. Posé par CN_installer.sh du module, root:root 0755.
+# Lit les tâches planifiées de TOUS les utilisateurs (crontabs, /etc/cron.d) ET les timers systemd, à root. Ne modifie rien.
+# Sortie : un tableau JSON [{"user", "horaire", "commande", "source", "etiquette", "manquantes"[, "timer"]}]. Posé par CN_installer.sh du module, root:root 0755.
+# Un timer est rendu comme une tâche : sa source vaut « systemd », son horaire l'expression OnCalendar (ou OnUnitActiveSec…), sa commande le ExecStart
+# de son service, et « timer » porte ce que systemd sait déjà : {unit, actif, suivante, derniere} en UTC « YYYY-MM-DD HH:MM ».
 import json
 import os
 import pwd
@@ -8,6 +10,7 @@ import re
 import shlex
 import shutil
 import subprocess
+from datetime import datetime, timezone
 
 ETIQUETTE = re.compile(r"\s+# cassandra-id:(\d+)\s*$")
 PLANNING = re.compile(r"^(@\w+|\S+\s+\S+\s+\S+\s+\S+\s+\S+)\s+(.*\S)\s*$")
@@ -87,6 +90,75 @@ def lire(texte, user, source, avec_user=False):
     return out
 
 
+def utc_de(us):
+    """Un temps systemd (microsecondes depuis l'époque) en « YYYY-MM-DD HH:MM » UTC — la même écriture que le journal des exécutions."""
+    try:
+        return datetime.fromtimestamp(int(us) / 1_000_000, timezone.utc).strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError, OSError, OverflowError):
+        return ""
+
+
+def propriete(unit, champs):
+    """Les valeurs demandées d'une unité, dans l'ordre ; chaque champ une entrée (une valeur multi-ligne est rabotée à la première)."""
+    try:
+        r = subprocess.run(["systemctl", "show", unit] + sum([["-p", c] for c in champs], []), capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    if r.returncode != 0:
+        return []
+    out = []
+    for l in r.stdout.splitlines():
+        if "=" in l:
+            v = l.split("=", 1)[1].splitlines()[0].strip() if l.split("=", 1)[1] else ""
+            out.append(v)
+    return out[:len(champs)]
+
+
+def timers():
+    """Les timers systemd qui déclenchent un service avec un ExecStart. Sans systemd (ou sans list-tims JSON), rien : le module ne devine pas."""
+    try:
+        r = subprocess.run(["systemctl", "list-timers", "--all", "--no-pager", "--output=json"], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    if r.returncode != 0 or not r.stdout.strip():
+        return []
+    try:
+        liste = json.loads(r.stdout)
+    except ValueError:
+        return []
+    if isinstance(liste, dict):
+        liste = liste.get("timers", [])
+    out = []
+    for t in liste:
+        unit = str(t.get("unit") or "")
+        if not unit.endswith(".timer"):
+            continue
+        svc = unit[:-len(".timer")] + ".service"
+        props = propriete(unit, ["OnCalendar", "OnUnitActiveSec", "OnBootSec", "OnStartupSec", "ActiveState", "Persistent"])
+        calendrier, actif_sec, boot_sec, startup_sec, etat, persistent = (props + [""] * 6)[:6]
+        execstart = subprocess.run(["systemctl", "show", svc, "-p", "ExecStart", "--value"], capture_output=True, text=True, timeout=10)
+        argv = ""
+        if execstart.returncode == 0:
+            m = re.search(r"argv\[\]=([^;]*)", execstart.stdout)
+            argv = (m.group(1).strip() if m else "").strip()
+        if not argv:
+            continue                       # un timer sans commande visible n'a rien à montrer
+        if calendrier:
+            horaire = "OnCalendar=" + calendrier
+        elif actif_sec:
+            horaire = "OnUnitActiveSec=" + actif_sec
+        elif boot_sec:
+            horaire = "OnBootSec=" + boot_sec
+        elif startup_sec:
+            horaire = "OnStartupSec=" + startup_sec
+        else:
+            horaire = ""
+        out.append({"user": "root", "horaire": horaire, "commande": argv, "source": "systemd", "etiquette": "", "manquantes": manquantes(argv),
+                    "timer": {"unit": unit, "service": svc, "actif": 1 if etat == "active" else 0, "persistent": 1 if persistent in ("yes", "1") else 0,
+                              "suivante": utc_de(t.get("nextUS")), "derniere": utc_de(t.get("lastUS"))}})
+    return out
+
+
 res = []
 for p in pwd.getpwall():
     r = subprocess.run(["crontab", "-l", "-u", p.pw_name], capture_output=True, text=True, timeout=10)
@@ -103,4 +175,5 @@ if os.path.isdir(d):
                 res += lire(f.read(), "", "cron.d:" + nom, avec_user=True)
         except OSError:
             continue
+res += timers()
 print(json.dumps(res))

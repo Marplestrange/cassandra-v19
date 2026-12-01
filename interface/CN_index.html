@@ -1115,14 +1115,30 @@
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <div class="bu-segs" role="tablist">
           <button class="bu-seg" style="padding:6px 15px" aria-selected="true"
+                  onclick="crVue('verdict')">Verdict</button>
+          <button class="bu-seg" style="padding:6px 15px" aria-selected="false"
+                  onclick="crVue('frise')">Frise 24 h</button>
+          <button class="bu-seg" style="padding:6px 15px" aria-selected="false"
                   onclick="crVue('taches')">Tâches</button>
           <button class="bu-seg" style="padding:6px 15px" aria-selected="false"
-                  onclick="crVue('ensemble')">Vue d'ensemble</button>
+                  onclick="crVue('familles')">Familles</button>
         </div>
         <button class="btn-x" id="cr-maint" onclick="crMaintenance()">Mode maintenance</button>
         <button class="btn-x" onclick="cronCheck()">Vérifier</button>
         <button class="btn-x pri" onclick="cronNew()">+ Tâche</button>
       </div>
+    </div>
+
+    <!-- ══ VERDICT ══ La page du verdict : compteurs, budget de la nuit, alertes. -->
+    <div class="cr-view" id="cr-v-verdict" style="flex:1;overflow-y:auto;min-height:0;
+         padding:16px 20px">
+      <div id="cr-verdict"></div>
+    </div>
+
+    <!-- ══ FRISE ══ Les créneaux des prochaines 24 h : collisions et chevauchements se voient. -->
+    <div class="cr-view" id="cr-v-frise" style="flex:1;overflow-y:auto;min-height:0;
+         padding:16px 20px">
+      <div id="cr-frise"></div>
     </div>
 
     <!-- ══ TÂCHES ══ -->
@@ -1212,8 +1228,8 @@
       </div>
     </div>
 
-    <!-- ══ VUE D'ENSEMBLE ══ -->
-    <div class="cr-view" id="cr-v-ensemble" style="flex:1;overflow-y:auto;min-height:0;
+    <!-- ══ FAMILLES & AGENDA ══ -->
+    <div class="cr-view" id="cr-v-familles" style="flex:1;overflow-y:auto;min-height:0;
          padding:16px 20px">
       <div class="card bu-flush" style="margin-bottom:14px">
         <div class="bu-ct">Qu'est-ce qui tourne sans moi<div class="bu-sp"></div>
@@ -1224,6 +1240,12 @@
           crée, dans le contexte de ce qu'elle sert. Cette vue ne fait que <b>recenser</b> —
           c'est la question qu'on se pose le lundi matin, et à laquelle aucune des trois pages
           ne répondait seule.</p>
+      </div>
+      <div class="card bu-flush" style="margin-bottom:14px">
+        <div class="bu-ct">À venir<div class="bu-sp"></div>
+          <span class="bu-note-i">48 prochaines heures</span>
+          <button class="btn-x mini" onclick="crEnsemble()">↻</button></div>
+        <div id="cr-agenda"></div>
       </div>
       <div class="card bu-flush">
         <div class="bu-ct">Dans l'agenda</div>

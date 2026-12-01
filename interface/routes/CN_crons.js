@@ -27,7 +27,7 @@
     x.natural_id = j.id == null ? null : j.id;
     x.created_at = ts(j.creee);
     x.projects = (j.projets || []).map((p) => ({ id: p.id, name: p.nom }));
-    return x;
+    return x;                     // « sources », « taux », « executions_30j », « genre »/« timer » (timers systemd) passent tels quels
   };
   const run18 = (r) => ({ started_at: r.debut, duration_ms: r.duree_ms, exit_code: r.code, output: r.sortie, trigger: r.declencheur });
   const reg18 = (r) => Object.assign({}, r);
@@ -86,7 +86,20 @@
   P("/api/crons/audit", "planifie.audit", {
     args: () => ({}),
     sortie: (x) => ok({ collisions: (x.collisions || []).map((c) => ({ at: c.at, count: c.nombre, jobs: c.taches.map((t) => ({ ref: t.ref, label: t.libelle, natural_id: t.id })), spread: (c.repartition || []).map((s) => ({ ref: s.ref, label: s.libelle, at: s.at })) })),
-      missing_backups: (x.sauvegardes_manquantes || []).map((m) => ({ id: m.id, name: m.nom, domain: m.domaine })) }),
+      missing_backups: (x.sauvegardes_manquantes || []).map((m) => ({ id: m.id, name: m.nom, domain: m.domaine })),
+      budget_nuit: x.budget_nuit ? { fenetre_min: x.budget_nuit.fenetre_min, consomme_min: x.budget_nuit.consomme_min, depasse: x.budget_nuit.depasse,
+        taches: (x.budget_nuit.taches || []).map((t) => ({ ref: t.ref, label: t.libelle, duree_min: t.duree_min, mesuree: t.mesuree, schedule: t.horaire })),
+        non_mesurees: x.budget_nuit.non_mesurees || [] } : null }),
+  });
+  P("/api/crons/frise", "planifie.frise", {
+    args: (r) => ({ heures: +(r.body.heures || 24) }),
+    sortie: (x) => ok({ debut: x.debut, fin: x.fin,
+      segments: (x.segments || []).map((s) => ({ ref: s.ref, label: s.libelle, at: s.at, duree_min: s.duree_min, critical: !!s.critique, heavy: !!s.lourde, sources: s.sources })),
+      diffus: (x.diffus || []).map((d) => ({ ref: d.ref, label: d.libelle, occurrences: d.occurrences, schedule: d.horaire })) }),
+  });
+  P("/api/crons/adopter", "planifie.adopter", {
+    args: (r) => ({ ref: String(r.body.ref || ""), nom: String(r.body.nom || "") }),
+    sortie: (x) => ok({ id: x.id, ref: x.ref, description: x.description, user: x.utilisateur }),
   });
   P("/api/crons/preview", null, {
     faire: async (req, agir) => {

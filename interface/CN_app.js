@@ -5241,6 +5241,10 @@ async function cronLoad(){
             crFiche(ETAT.crons._crSel);
         else if(_cronJobs.length) crFiche(_cronJobs[0].ref);
         cronAudit();
+        // Une vue ouverte repart de la même relève que la liste : un verdict ou une
+        // frise recalculés sur des données plus vieilles mentiraient.
+        if(ETAT.crons._crVue==='verdict') crVerdict();
+        else if(ETAT.crons._crVue==='frise') crFrise();
     }catch(e){
         list.innerHTML = '<div class="empty-state">Erreur de chargement : ' + escapeHtml(e.message) + '</div>';
     }
@@ -5266,8 +5270,9 @@ function cronSummary(counts){
 
 // Deux défauts qui n'apparaissent sur aucune ligne : une collision se voit en
 // comparant les tâches entre elles, une sauvegarde absente ne se voit nulle part.
-async function cronAudit(){
-    const box = document.getElementById('cron-audit');
+// La cible est paramétrable : le verdict reprend ces mêmes alertes sans les dupliquer.
+async function cronAudit(cible){
+    const box = document.getElementById(cible || 'cron-audit');
     if(!box) return;
     try{
         const d = await apiPost('/api/crons/audit', {});
@@ -5372,6 +5377,14 @@ function cronRender(){
           (j.critical?'<span class="gd-tag" style="--c:var(--violet)">critique</span>':'')+
           ((j.sources||[]).indexOf('système')>=0
             ?'<span class="gd-tag">système</span>':'')+
+          ((j.sources||[]).indexOf('systemd')>=0
+            ?'<span class="gd-tag">systemd</span>':'')+
+          (j.genre==='timer'?'<span class="gd-tag" style="--c:var(--info)">timer</span>':'')+
+          // Le taux dit ce que « dernière exécution » cache : une tâche qui rate
+          // une nuit sur trois est ok au moment où on la regarde.
+          (j.taux!=null
+            ?'<span class="gd-tag" style="--c:'+(j.taux>=90?'var(--ok)':j.taux>=60?'var(--warn)':'var(--danger)')+
+             '" title="'+escapeAttr((j.executions_30j||0)+' exécutions sur 30 jours')+'">taux '+j.taux+'%</span>':'')+
           (j.wrapped?'':'<span class="gd-tag" style="--c:var(--txt-ghost)">non journalisée</span>')+
           '</div>'+
           '<div class="cmd">'+escapeHtml(j.command||'')+'</div>'+
@@ -5451,10 +5464,13 @@ async function cronCheck(){
 }
 
 // Pastille latérale : un cron muet doit se voir sans ouvrir l'onglet.
+// Même règle aux deux endroits qui l'allument : muet + cassé + échec. Une
+// pastille qui change de critère selon qui l'a calculée finit par mentir.
+const CR_ETATS_PASTILLE=['muet','cassé','échec'];
 function cronBadge(){
     const b = document.getElementById('cron-badge');
     if(!b) return;
-    const n = _cronJobs.filter(j => ['muet','cassé','échec'].includes(j.state)).length;
+    const n = _cronJobs.filter(j => CR_ETATS_PASTILLE.includes(j.state)).length;
     b.textContent = n;
     b.style.display = n ? 'inline-block' : 'none';
 }
@@ -5462,17 +5478,21 @@ function cronBadge(){
 // ══════════════════════════════════════════════════════════════════════════════
 //  AUTOMATISMES — la fiche d'une tâche, et le recensement des trois familles
 // ══════════════════════════════════════════════════════════════════════════════
-ETAT.crons._crSel=null; ETAT.crons._crRuns={}; ETAT.crons._crFiche=null; ETAT.crons._crVue='taches';
+ETAT.crons._crSel=null; ETAT.crons._crRuns={}; ETAT.crons._crFiche=null; ETAT.crons._crVue='verdict';
+// L'ordre des vues ici est aussi celui des segments du haut de l'écran : un seul tableau pour les deux, sinon ils se démaisillent.
+const CR_VUES=['verdict','frise','taches','familles'];
 
 function crVue(v){
     navSous('crVue', v);
     ETAT.crons._crVue=v;
     const bs=document.querySelector('#tab-crons .bu-segs');
     if(bs) bs.querySelectorAll('.bu-seg').forEach(function(b,k){
-        b.setAttribute('aria-selected', String(['taches','ensemble'][k]===v)); });
-    ['taches','ensemble'].forEach(function(n){
+        b.setAttribute('aria-selected', String(CR_VUES[k]===v)); });
+    CR_VUES.forEach(function(n){
         const e=document.getElementById('cr-v-'+n); if(e) e.classList.toggle('on', n===v); });
-    if(v==='ensemble') crEnsemble();
+    if(v==='familles') crEnsemble();
+    else if(v==='verdict') crVerdict();
+    else if(v==='frise') crFrise();
 }
 
 async function crFiche(ref){
@@ -5507,8 +5527,11 @@ async function crFiche(ref){
           ? '<button class="btn-x" onclick="cronNew('+j.natural_id+')">Modifier</button>'+
             '<button class="btn-x" onclick="cronToggle('+j.natural_id+','+
               (j.enabled?'false':'true')+')">'+(j.enabled?'Suspendre':'Réactiver')+'</button>'
-          : '<span class="bu-note-i" style="align-self:center">planning modifiable là où '+
-            'il a été écrit — la crontab de <code>'+escapeHtml(j.user||'root')+'</code></span>')+
+          : ((j.sources||[]).indexOf('système')>=0 && j.genre!=='timer'
+              ? '<button class="btn-x" onclick="crAdopter(\''+escapeAttr(j.ref)+'\')" '+
+                'title="Réécrire la ligne enrobée : elle devient journalisée, même horaire, même commande">Adopter</button>'
+              : '<span class="bu-note-i" style="align-self:center">planning modifiable là où '+
+                'il a été écrit — la crontab de <code>'+escapeHtml(j.user||'root')+'</code></span>'))+
         '<div class="bu-sp"></div>'+
         (j.natural_id
           ? '<button class="btn-x dgr" onclick="cronDelete('+j.natural_id+',\''+
@@ -5531,7 +5554,11 @@ async function crFiche(ref){
         'font-family:\'JetBrains Mono\',monospace;font-size:9px;color:var(--txt-ghost);'+
         'margin-top:4px"><span>'+((d.runs||[]).length?(d.runs.length+' exécutions'):'')+
         '</span><span>'+((d.runs||[]).length?'plus haut = plus long · rouge = code ≠ 0':'')+
-        '</span></div></div></div>'+
+        '</span></div>'+
+        '<div style="margin-top:9px;font-size:11.5px;color:var(--txt-soft)">Réussite 30 jours : <b style="color:var(--txt-strong)">'+
+        (j.taux!=null ? (j.taux+'% sur '+(j.executions_30j||0)+' exécutions')
+                      : 'rien de mesuré — non journalisée')+'</b></div>'+
+        '</div></div>'+
 
       '<div class="cr-sec"><div class="h">Quand</div>'+
         '<dl class="cr-dl"><dt>Planning</dt><dd>'+escapeHtml(j.human||'')+
@@ -5651,6 +5678,21 @@ async function crFiche(ref){
     z.scrollTop=0;
 }
 
+// Adopter une tâche du système : la ligne d'origine est réécrite enrobée, donc
+// journalisée. Le refus du serveur (ligne non retrouvée à l'identique, commande
+// destructrice) est une garde voulue : on n'adopte pas une crontab à l'aveugle.
+async function crAdopter(ref){
+    const j=(_cronJobs||[]).find(function(x){ return x.ref===ref; }) || {};
+    if(!await buConfirmer('Adopter cette tâche du système ? Sa ligne de crontab est réécrite enrobée : elle sera journalisée (code, durée, sortie), même horaire, même commande.')) return;
+    try{
+        const d=await apiPost('/api/crons/adopter', {ref:ref, nom:j.description||''});
+        if(!d||!d.ok){ buDire((d&&d.reason)||'Adoption impossible'); return; }
+        if(typeof showToast==='function')
+            showToast('Tâche adoptée — ses exécutions sont journalisées désormais','success',4000);
+        cronLoad(); crFiche(ref);
+    }catch(e){ buDire('Erreur : '+e.message); }
+}
+
 async function crRun(essai){
     const j=(ETAT.crons._crFiche||{}).job; if(!j) return;
     if(!essai && !await buConfirmer('Exécuter « '+(j.description||j.command||'').slice(0,60)+
@@ -5726,6 +5768,229 @@ async function crMaintEtat(){
     }catch(x){}
 }
 
+// ── Le verdict : « est-ce que ça va ? » tient en une page, sans ouvrir les tâches ──
+// Compteurs, budget de la nuit, alertes d'audit et état du courtier : tout ce
+// qu'un lundi matin demande avant d'avoir à comprendre la mécanique.
+async function crVerdict(){
+    const z=document.getElementById('cr-verdict'); if(!z) return;
+    z.innerHTML='<div class="empty-state" style="padding:30px">Lecture…</div>';
+    let d=null, a=null, m=null;
+    try{ d=await apiPost('/api/crons/unified',{}); }catch(e){}
+    try{ a=await apiPost('/api/crons/audit',{}); }catch(e){}
+    try{ m=await apiPost('/api/crons/maintenance',{}); }catch(e){}
+    if(!d && !a){
+        z.innerHTML='<div class="empty-state" style="padding:30px">Indisponible.</div>';
+        return;
+    }
+    const counts=(d&&d.counts)||{};
+    let h='<div class="cr-etats" style="padding:0 0 12px">'+
+        Object.keys(_CRON_STATE).map(function(k){
+            const s=_CRON_STATE[k];
+            return '<div class="cr-et" style="--c:'+s.c+';cursor:default" aria-pressed="false">'+
+              '<div class="n">'+(counts[k]||0)+'</div><div class="l">'+s.l+'</div></div>';
+        }).join('')+
+        '<div class="cr-et" style="--c:var(--txt-muted);cursor:default">'+
+        '<div class="n">'+(counts.total||0)+'</div><div class="l">au total</div></div></div>';
+    // Le courtier tombé passe avant tout le reste : sans lui, les compteurs ne
+    // parlent que des tâches de Cassandra, jamais de la crontab réelle.
+    if(d && d.source_systeme && d.source_systeme.ok===false){
+        h+='<div class="cr-al" style="--c:var(--danger);margin-bottom:14px"><div class="tx">'+
+          '<b>La relève du système a échoué</b><span>'+escapeHtml(d.source_systeme.erreur||'raison inconnue')+
+          ' — ce qui tourne hors de Cassandra est invisible jusqu\u2019à la prochaine relève.</span></div></div>';
+    }
+    if(m && m.actif){
+        h+='<div class="cr-al" style="--c:var(--warn);margin-bottom:14px"><div class="tx">'+
+          '<b>Mode maintenance actif</b><span>les tâches non critiques sont suspendues '+
+          'jusqu\u2019au '+escapeHtml(String(m.fin||'').slice(5,16))+'.</span></div></div>';
+    }
+    // La nuit est le seul créneau où tout tient ensemble : si la somme des durées
+    // déborde de la fenêtre creuse, aucun échec ne le dira jamais.
+    const b=(a&&a.budget_nuit)||null;
+    if(b && b.fenetre_min){
+        const pct=Math.min(100, Math.round((b.consomme_min||0)/b.fenetre_min*100));
+        h+='<div class="card bu-flush" style="margin-bottom:14px">'+
+          '<div class="bu-ct">Budget de la nuit<div class="bu-sp"></div>'+
+          '<span class="bu-note-i">22 h → 6 h</span></div>'+
+          '<div style="padding:13px 15px">'+
+          '<div style="height:10px;border-radius:6px;background:var(--ov-03);overflow:hidden">'+
+          '<div style="height:100%;width:'+pct+'%;border-radius:6px;background:'+
+          (b.depasse?'var(--danger)':'var(--accent)')+'"></div></div>'+
+          '<div style="display:flex;justify-content:space-between;font-size:11px;'+
+          'color:var(--txt-soft);margin-top:6px"><span>'+(b.consomme_min||0)+' min consommées</span>'+
+          '<span>fenêtre de '+b.fenetre_min+' min</span></div>'+
+          (b.depasse?'<div class="cr-verdict" style="--c:var(--danger);margin-top:10px"><div>'+
+            '<b>La nuit déborde</b> : les durées cumulées passent la fenêtre creuse — '+
+            'c\u2019est la journée qui paie le retard.</div></div>':'')+
+          ((b.taches||[]).length?'<div style="margin-top:10px">'+b.taches.map(function(t){
+            return '<div data-cref="'+escapeAttr(t.ref)+'" style="display:flex;gap:10px;align-items:center;'+
+              'padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:11.5px">'+
+              '<span style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:var(--txt-muted);width:64px;flex:none">'+
+              escapeHtml(String(t.schedule||''))+'</span>'+
+              '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
+              escapeHtml(t.label)+'</span>'+
+              '<span style="color:'+(t.mesuree?'var(--txt-soft)':'var(--txt-ghost)')+'">'+
+              (t.duree_min!=null?(t.duree_min+' min'):'durée inconnue')+'</span></div>';
+          }).join('')+'</div>':'')+
+          ((b.non_mesurees||[]).length?'<p class="bu-note" style="border:0;padding:8px 0 0">Durée inconnue : non journalisée — '+
+            escapeHtml(b.non_mesurees.join(' · '))+'.</p>':'')+
+          '</div></div>';
+    }
+    // Les alertes d'audit sont rendues par cronAudit, ici comme dans la vue des
+    // tâches : une collision ne doit pas changer de texte selon la page où on la lit.
+    h+='<div id="cr-verdict-audit"></div>';
+    z.innerHTML=h;
+    z.querySelectorAll('[data-cref]').forEach(function(e){
+        e.onclick=function(){ crVue('taches'); crFiche(e.dataset.cref); };
+    });
+    cronAudit('cr-verdict-audit');
+}
+
+// ── La frise 24 h : les collisions se voient, les chevauchements se hachurent ──
+async function crFrise(){
+    const z=document.getElementById('cr-frise'); if(!z) return;
+    z.innerHTML='<div class="empty-state" style="padding:30px">Lecture…</div>';
+    let d; try{ d=await apiPost('/api/crons/frise',{heures:24}); }catch(e){ d=null; }
+    if(!d||!d.ok){
+        z.innerHTML='<div class="empty-state" style="padding:30px">Frise indisponible.</div>';
+        return;
+    }
+    const segs=(d.segments||[]).slice();
+    const minDe=function(s){ const p=String(s.at||'').split(':');
+        return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0); };
+    // Rangées : deux segments qui se recouvrent ne doivent pas se peindre l'un sur l'autre.
+    segs.forEach(function(s){
+        s._st=minDe(s);
+        s._du=Math.max(0, parseInt(s.duree_min,10)||0);
+    });
+    const fins=[];
+    segs.forEach(function(s){
+        let r=-1;
+        for(let k=0;k<fins.length;k++){ if(fins[k]<=s._st){ r=k; break; } }
+        if(r<0){ r=fins.length; fins.push(0); }
+        fins[r]=s._st+s._du;
+        s._row=r;
+    });
+    // Collision : même minute, tous deux lourds — le créneau est saturé, les deux sont cerclés.
+    const parMinute={};
+    segs.forEach(function(s){ (parMinute[s._st]=parMinute[s._st]||[]).push(s); });
+    Object.keys(parMinute).forEach(function(m){
+        const g=parMinute[m];
+        if(g.length>1 && g.every(function(s){ return s.heavy; }))
+            g.forEach(function(s){ s._coll=true; });
+    });
+    // Chevauchement : les intervalles [début, début+durée] se recouvrent.
+    segs.forEach(function(s){
+        segs.forEach(function(t){
+            if(t!==s && s._du>0 && t._du>0 && s._st<t._st+t._du && t._st<s._st+s._du) s._chev=true;
+        });
+    });
+    const H=fins.length*30+16;
+    let h='<div class="card bu-flush"><div class="bu-ct">Les prochaines 24 heures<div class="bu-sp"></div>'+
+      '<span class="bu-note-i">'+escapeHtml(String(d.debut||'').slice(5,16))+' → '+
+      escapeHtml(String(d.fin||'').slice(5,16))+'</span></div>'+
+      '<div style="padding:18px 18px 34px">';
+    if(!segs.length){
+        h+='<div class="empty-state" style="padding:30px">Rien ne se déclenche dans les 24 heures.</div>';
+    }else{
+        h+='<div style="position:relative;height:'+H+'px;border-left:1px solid var(--line2);'+
+          'border-bottom:1px solid var(--line2);margin-left:36px;margin-bottom:24px;'+
+          'background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/24))">';
+        for(let hh=0;hh<=24;hh+=3){
+            h+='<span style="position:absolute;bottom:-20px;left:'+(hh/24*100)+'%;transform:translateX(-50%);'+
+              'font-family:\'JetBrains Mono\',monospace;font-size:10px;color:var(--txt-muted)">'+
+              (hh<10?'0':'')+hh+'h</span>';
+        }
+        segs.forEach(function(s){
+            const c=s.critical?'var(--violet)':(s.heavy?'var(--warn)':'var(--accent)');
+            h+='<div role="button" tabindex="0" data-cref="'+escapeAttr(s.ref)+'" '+
+              'title="'+escapeAttr(s.label+' — '+s.at+(s.duree_min?' · '+s.duree_min+' min':' · durée inconnue')+
+                                 (s._coll?' · même créneau, tous lourds':'')+(s._chev?' · se chevauche':''))+'" '+
+              'class="'+(s._coll?'cr-collision':'')+'" style="position:absolute;top:'+(8+s._row*30)+'px;'+
+              'left:'+(s._st/1440*100)+'%;width:'+(s._du/1440*100)+'%;min-width:6px;height:22px;line-height:22px;'+
+              'border-radius:7px;font-size:10.5px;padding:0 7px;white-space:nowrap;overflow:hidden;'+
+              'text-overflow:ellipsis;color:#fff;background:'+c+';cursor:pointer">'+
+              (s._chev?'<i style="position:absolute;inset:0;border-radius:7px;background:'+
+                'repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px)"></i>':'')+
+              escapeHtml(s.label)+'</div>';
+        });
+        h+='</div>';
+    }
+    h+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;'+
+      'color:var(--txt-soft);align-items:center">'+
+      '<span><i style="display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--accent);margin-right:5px;vertical-align:-1px"></i>tâche tracée</span>'+
+      '<span><i style="display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--violet);margin-right:5px;vertical-align:-1px"></i>critique</span>'+
+      '<span><i style="display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--warn);margin-right:5px;vertical-align:-1px"></i>lourde (disque/réseau)</span>'+
+      '<span><i style="display:inline-block;width:12px;height:12px;border-radius:4px;outline:2px solid var(--warn);outline-offset:1px;margin-right:5px;vertical-align:-1px"></i>même créneau, tous lourds</span>'+
+      '<span><i style="display:inline-block;width:12px;height:12px;border-radius:4px;background:repeating-linear-gradient(45deg,var(--txt-muted) 0 4px,transparent 4px 8px);margin-right:5px;vertical-align:-1px"></i>se chevauchent</span></div>'+
+      '</div></div>';
+    if((d.diffus||[]).length){
+        h+='<div class="card bu-flush" style="margin-top:14px"><div class="bu-ct">'+
+          'Trop fréquentes pour la frise<div class="bu-sp"></div>'+
+          '<span class="bu-note-i">plus de 24 occurrences sur la période</span></div>'+
+          '<div style="padding:8px 15px 12px">'+d.diffus.map(function(x){
+            return '<div data-cref="'+escapeAttr(x.ref)+'" style="display:flex;gap:10px;align-items:baseline;'+
+              'padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:11.5px">'+
+              '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">'+
+              escapeHtml(x.label)+'</span>'+
+              '<span class="gd-tag">'+(x.occurrences||0)+' occurrences</span>'+
+              '<code style="font-size:10.5px;color:var(--txt-soft)">'+escapeHtml(x.schedule||'')+'</code></div>';
+          }).join('')+'</div>'+
+          '<p class="bu-note" style="border:0;padding:0 15px 12px">Tâche trop fréquente pour la frise : dessinée, elle noierait les autres.</p></div>';
+    }
+    z.innerHTML=h;
+    z.querySelectorAll('[data-cref]').forEach(function(e){
+        e.onclick=function(){ crVue('taches'); crFiche(e.dataset.cref); };
+    });
+}
+
+// ── L'agenda des 48 prochaines heures, sous les familles ────────────────────
+// L'API ne date les segments que par « HH:MM » : debut fait foi pour savoir à
+// quel jour appartient chaque heure — le même 03:00 existe les deux nuits.
+async function crAgenda(){
+    const z=document.getElementById('cr-agenda'); if(!z) return;
+    let d; try{ d=await apiPost('/api/crons/frise',{heures:48}); }catch(e){ d=null; }
+    if(!d||!d.ok){
+        z.innerHTML='<div class="empty-state" style="padding:26px">Indisponible.</div>';
+        return;
+    }
+    const p=String(d.debut||'').split(/[- :]/).map(Number);
+    const debutMin=(p[3]||0)*60+(p[4]||0);
+    const jours=[[],[],[]];
+    (d.segments||[]).forEach(function(s){
+        const t=String(s.at||'').split(':');
+        const min=(parseInt(t[0],10)||0)*60+(parseInt(t[1],10)||0);
+        // Fenêtre de 48 h : jour 0 garde ce qui suit l'heure du début, jour 2 ce qui la précède — le jour 1 voit tout.
+        if(min>=debutMin) jours[0].push(s);
+        jours[1].push(s);
+        if(min<=debutMin) jours[2].push(s);
+    });
+    const dt=new Date(p[0]||1970,(p[1]||1)-1,p[2]||1);
+    dt.setDate(dt.getDate()+2);
+    const nomJ3=dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+    let h='', vide=true;
+    jours.forEach(function(occ,k){
+        if(!occ.length) return;
+        vide=false;
+        occ.sort(function(a,b){ return String(a.at).localeCompare(String(b.at)) ||
+                                        String(a.label).localeCompare(String(b.label)); });
+        h+='<div style="padding:10px 15px;border-bottom:1px solid var(--line)">'+
+          '<div style="font-size:11px;color:var(--txt-faint);margin-bottom:5px">'+
+          (k===0?'Aujourd\u2019hui':k===1?'Demain':nomJ3)+'</div>'+
+          occ.map(function(s){
+            return '<div data-cref="'+escapeAttr(s.ref)+'" style="display:flex;gap:10px;align-items:baseline;'+
+              'padding:3px 0;font-size:12px;cursor:pointer">'+
+              '<span style="font-family:\'JetBrains Mono\',monospace;font-size:10.5px;color:var(--txt-muted);flex:none">'+
+              escapeHtml(s.at)+'</span>'+
+              '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
+              escapeHtml(s.label)+'</span></div>';
+          }).join('')+'</div>';
+    });
+    z.innerHTML= vide ? '<div class="empty-state" style="padding:26px">Rien de prévu — 48 heures sans déclenchement.</div>' : h;
+    z.querySelectorAll('[data-cref]').forEach(function(e){
+        e.onclick=function(){ crVue('taches'); crFiche(e.dataset.cref); };
+    });
+}
+
 // ── Vue d'ensemble ──────────────────────────────────────────────────────────
 const CR_FAM_ICONE={crons:'⏱', sauvegardes:'💾', mandats:'📜'};
 const CR_FAM_ETAT={ok:'var(--ok)', warn:'var(--warn)', danger:'var(--danger)'};
@@ -5761,6 +6026,8 @@ async function crEnsemble(){
             },160);
         };
     });
+    // Sous les familles : l'agenda des 48 prochaines heures, là où la frise ne va pas.
+    crAgenda();
 }
 
 // ── Création : formulaire, proposition par agent, prévisualisation ──────────
@@ -5891,7 +6158,7 @@ function cronPollBadge(){
         const b = document.getElementById('cron-badge');
         if(!b) return;
         const c = (d && d.counts) || {};
-        const n = (c['muet'] || 0) + (c['cassé'] || 0);
+        const n = CR_ETATS_PASTILLE.reduce(function(s,k){ return s + (c[k]||0); }, 0);
         b.textContent = n;
         b.style.display = n ? 'inline-block' : 'none';
     }).catch(function(){});

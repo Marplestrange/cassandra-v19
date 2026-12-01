@@ -8,12 +8,12 @@
 # ZONE       : EC
 # RUNTIME    : python
 # VERSION CN : néant
-# VERSION EC : EC0 (référence 0.7.5)  #dd610d
+# VERSION EC : EC0 (référence 0.7.5)  #141f60
 # HÔTE CN    : CN_module.py · disposition @1.0
 # RÔLE       : range les entrées de menu que les modules déclarent en groupes (barre du haut), entrées et sous-entrées (colonne de gauche), et en entrées du menu de l'avatar ; dit le pire niveau d'alerte de chaque entrée, de chaque groupe et du tout.
 # MÉTHODE    : fonction pure : une table de groupes, un repli par famille, un pont vers les onglets de l'ancienne interface ; chaque entrée reçue paraît une seule fois, rien n'est inventé, un groupe sans entrée n'existe pas.
 # ══════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE EC point=disposition contrat=@1.0 version=EC0 empreinte=dd610d ▼▼▼
+# ▼▼▼ BORNE EC point=disposition contrat=@1.0 version=EC0 empreinte=141f60 ▼▼▼
 
 # Les groupes de la barre du haut : (id, libellé, icône, ordre, interlocuteur par défaut du panneau).
 GROUPES = (
@@ -74,7 +74,12 @@ PONT = (
         ("journal", "Journal"),
         ("reglages", "Réglages")
     )},
-    {"id": "automatismes", "libelle": "Automatismes", "groupe": "parc", "icone": "repeat", "onglet": "crons", "modules": ("planifie",), "ordre": 50, "role": "admin", "vues": ()},
+    {"id": "automatismes", "libelle": "Automatismes", "groupe": "parc", "icone": "repeat", "onglet": "crons", "modules": ("planifie",), "ordre": 50, "role": "admin", "vues": (
+        ("verdict", "Le verdict"),
+        ("frise", "La frise 24 h"),
+        ("taches", "Les tâches"),
+        ("familles", "Familles & agenda")
+    )},
     {"id": "securite", "libelle": "Sécurité", "groupe": "secu", "icone": "shield", "onglet": "securite", "modules": ("securite",), "ordre": 10, "role": "admin", "vues": (
         ("verdict", "Verdict"),
         ("images", "En images"),

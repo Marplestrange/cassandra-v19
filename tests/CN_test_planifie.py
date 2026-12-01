@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : tests
 # ZONE       : CN
-# VERSION CN : 0.1.0  #913c50
+# VERSION CN : 0.1.0  #c2a1a4
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Bancs des tâches planifiées : la logique pure des expressions cron, puis le module avec un courtier simulé (une machine dont on tient les crontabs).
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.0 empreinte=913c50 ▼▼▼
+# ▼▼▼ BORNE CN version=0.1.0 empreinte=c2a1a4 ▼▼▼
 """Bancs des tâches planifiées : la logique pure des expressions cron, puis le module avec un courtier simulé (une machine dont on tient les crontabs)."""
 import json
 import os
@@ -154,6 +154,7 @@ class Racine:
         self.refuser_ecriture = False
         self.appels = []
         self.hors_ligne = False
+        self.timers = []                       # les timers systemd, rendus comme des tâches (source « systemd »)
 
     def lignes(self):
         out = []
@@ -166,7 +167,7 @@ class Racine:
                     if e:
                         reste = reste[:e.start()].rstrip()
                     out.append({"user": user, "horaire": m.group(1), "commande": reste, "source": "crontab", "etiquette": e.group(1) if e else "", "manquantes": self.manquantes.get(reste, [])})
-        return out
+        return out + self.timers
 
     def demander(self, module, commande, args, stdin, delai):
         self.appels.append((commande, list(args)))
@@ -215,7 +216,7 @@ class Monde(unittest.TestCase):
         self.ctx.dossier_donnees = str(base / "donnees-cron")
         os.makedirs(os.path.join(self.ctx.dossier_donnees, "cron-runs"))
         self.ctx.pause_essais = 0
-        for cap in ("sauver", "basculer", "supprimer", "critique", "lier", "delier", "reglages_poser", "maintenance", "executer"):
+        for cap in ("sauver", "basculer", "supprimer", "critique", "lier", "delier", "reglages_poser", "maintenance", "executer", "adopter"):
             self.n.catalogue.regler_palier("planifie." + cap, "auto")
 
     def ex(self, cap, compte=ROOT, acteur="humain", **args):
@@ -232,6 +233,64 @@ class Monde(unittest.TestCase):
     def deposer_run(self, ref, debut, ms, code, sortie="ok"):
         d = os.path.join(self.ctx.dossier_donnees, "cron-runs")
         Path(d, "%s.%d.%d" % (ref, os.getpid(), time.time_ns())).write_text("%s|%s|%d|%d\n%s\n" % (ref, debut, ms, code, sortie))
+
+
+class Timers(Monde):
+    """Les timers systemd, vus comme des tâches : la troisième source du recensement."""
+
+    def setUp(self):
+        super().setUp()
+        suivante = (datetime.utcnow() + timedelta(hours=5)).strftime("%Y-%m-%d %H:%M")
+        derniere = (datetime.utcnow() - timedelta(hours=19)).strftime("%Y-%m-%d %H:%M")
+        self.racine.timers = [{"user": "root", "horaire": "OnCalendar=*-*-* 04:00:00", "commande": "/usr/local/bin/sauvegarde-syno.sh", "source": "systemd", "etiquette": "",
+                               "manquantes": [], "timer": {"unit": "syno.timer", "service": "syno.service", "actif": 1, "persistent": 0,
+                                                           "suivante": suivante, "derniere": derniere}}]
+
+    def t(self, **kw):
+        return {x["commande"]: x for x in self.ok("unifiee", **kw)["taches"]}
+
+    def test_les_timers_apparaissent(self):
+        j = self.t()["/usr/local/bin/sauvegarde-syno.sh"]
+        self.assertEqual(j["sources"], ["systemd"])
+        self.assertEqual(j["genre"], "timer")
+        self.assertIn("timer systemd", j["humain"])
+        self.assertIn("syno.timer", j["humain"])
+        self.assertEqual(j["etat"], "inconnu")                      # aucune trace journalisée : on ne dit pas « ok »
+        self.assertEqual(j["prochaine"], (datetime.utcnow() + timedelta(hours=5)).strftime("%Y-%m-%d %H:%M"))
+
+    def test_un_timer_en_echec_et_un_timer_inactif(self):
+        ref = self.t()["/usr/local/bin/sauvegarde-syno.sh"]["ref"]
+        self.deposer_run(ref, datetime.utcnow().strftime("%Y-%m-%d 04:00"), 500, 2, "boom")
+        self.assertEqual(self.t()["/usr/local/bin/sauvegarde-syno.sh"]["etat"], "échec")
+        self.racine.timers[0]["timer"]["actif"] = 0
+        self.assertEqual(self.t(forcer=True)["/usr/local/bin/sauvegarde-syno.sh"]["etat"], "désactivé")     # hors cache : le timer relit la machine
+
+    def test_adopter_ne_prend_pas_un_timer(self):
+        ref = self.t()["/usr/local/bin/sauvegarde-syno.sh"]["ref"]
+        self.assertEqual(self.ex("adopter", ref=ref)["statut"], "echec")
+
+
+class Adoption(Monde):
+    def test_adopter_enrobe_et_etiquette_la_tache_du_systeme(self):
+        ref = self.liste()["/usr/local/bin/dump.sh"]["ref"]
+        r = self.ok("adopter", ref=ref, nom="Sauvegarde nocturne")
+        table = self.racine.tables["root"]
+        self.assertNotIn("0 2 * * * /usr/local/bin/dump.sh", table)              # la ligne d'origine est partie…
+        self.assertRegex(table, r"0 2 \* \* \* /usr/local/lib/cassandra/cron-wrap\.sh \w{16} '/usr/local/bin/dump\.sh' # cassandra-id:%d" % r["id"])  # …réécrite enrobée
+        self.assertTrue(self.n.catalogue.get("planifie.adopter").prouver(self.ctx, r))
+        t = self.liste()["/usr/local/bin/dump.sh"]
+        self.assertEqual(t["description"], "Sauvegarde nocturne")
+        self.assertEqual(sorted(t["sources"]), ["cassandra", "système"])
+        self.assertTrue(t["enrobee"])
+        self.n.catalogue.get("planifie.adopter").defaire(self.ctx, r)
+        self.assertIn("0 2 * * * /usr/local/bin/dump.sh", self.racine.tables["root"])          # la ligne d'origine est revenue
+        self.assertNotIn("cassandra-id", self.racine.tables["root"])
+        self.assertEqual(self.ctx.stockage.lire("SELECT COUNT(*) AS n FROM naturelles")[0]["n"], 0)
+
+    def test_adopter_seulement_une_fois_et_seulement_la_ligne_exacte(self):
+        ref = self.liste()["/usr/local/bin/dump.sh"]["ref"]
+        self.ok("adopter", ref=ref)
+        self.assertEqual(self.ex("adopter", ref=ref)["statut"], "echec")
 
 
 class Ecriture(Monde):
@@ -464,7 +523,66 @@ class Constats(Monde):
         self.assertTrue(any("plus lente" in x["titre"] for x in c))
 
 
-class Droits(Monde):
+class Renouveaux(Monde):
+    """Le taux de réussite, la purge du journal, le budget de nuit et la frise."""
+
+    def test_le_taux_de_reussite_des_trente_jours(self):
+        ref = self.liste()["/usr/local/bin/dump.sh"]["ref"]
+        for i in range(8):
+            self.deposer_run(ref, (datetime.utcnow() - timedelta(days=i + 1)).strftime("%Y-%m-%d 02:00"), 1000, 0 if i < 6 else 2)
+        t = self.liste()["/usr/local/bin/dump.sh"]
+        self.assertEqual(t["executions_30j"], 8)
+        self.assertEqual(t["taux"], 75)
+
+    def test_la_purge_des_vieilles_executions(self):
+        ref = self.liste()["/usr/local/bin/dump.sh"]["ref"]
+        self.deposer_run(ref, "2020-01-01 02:00", 1000, 0)
+        self.deposer_run(ref, datetime.utcnow().strftime("%Y-%m-%d 02:00"), 1000, 0)
+        self.n.lancer("planifie.passe")
+        restantes = self.ctx.stockage.lire("SELECT COUNT(*) AS n FROM executions")[0]["n"]
+        self.assertEqual(restantes, 1)                              # 90 jours glissants, rien de plus
+
+    def test_le_budget_de_nuit(self):
+        for i in range(3):
+            r = self.ok("sauver", description="nuit%d" % i, horaire="%d 3 * * *" % (2 + i), commande="mysqldump /a%d" % i)
+            ref = r["ref"]
+            for j in range(3):
+                self.deposer_run(ref, (datetime.utcnow() - timedelta(days=j + 1)).strftime("%Y-%m-%d") + " 0%d:00" % (2 + i), 12 * 60 * 1000, 0)
+        b = self.ok("audit")["budget_nuit"]
+        self.assertEqual(b["fenetre_min"], 480)
+        self.assertAlmostEqual(b["consomme_min"], 3 * 12.0)         # dump.sh (02:00) est compté aussi, sans durée mesurée
+        self.assertFalse(b["depasse"])
+        self.assertEqual(len([t for t in b["taches"] if t["libelle"].startswith("nuit")]), 3)
+
+    def test_le_budget_de_nuit_deborde_et_le_dit(self):
+        for i in range(3):
+            r = self.ok("sauver", description="lourd%d" % i, horaire="%d 3 * * *" % (2 + i), commande="mysqldump /a%d" % i)
+            ref = r["ref"]
+            for j in range(3):
+                self.deposer_run(ref, (datetime.utcnow() - timedelta(days=j + 1)).strftime("%Y-%m-%d") + " 0%d:00" % (2 + i), 300 * 60 * 1000, 0)
+        b = self.ok("audit")["budget_nuit"]
+        self.assertTrue(b["depasse"])
+        self.assertAlmostEqual(b["consomme_min"], 3 * 300.0)
+        self.assertEqual(len([t for t in b["taches"] if t["libelle"].startswith("lourd")]), 3)
+
+    def test_la_frise(self):
+        self.ok("sauver", description="s1", horaire="0 3 * * *", commande="mysqldump /a")
+        self.ok("sauver", description="s2", horaire="0 3 * * *", commande="tar czf /b.tgz /b")
+        self.ok("sauver", description="diffuse", horaire="*/5 * * * *", commande="echo tick")
+        f = self.ok("frise")
+        miens = [s for s in f["segments"] if s["libelle"] in ("s1", "s2")]
+        self.assertEqual(len(miens), 2)                             # une occurrence chacun, à 03:00 ; la diffuse rendue à part
+        self.assertEqual(len(set(s["at"] for s in miens)), 1)       # même minute : c'est la collision que la frise rend visible
+        self.assertEqual([d["libelle"] for d in f["diffus"]], ["diffuse"])
+        self.assertTrue(all(s["duree_min"] is None for s in miens))     # rien de mesuré : la durée n'est pas inventée
+        refa = {x["commande"]: x for x in self.ok("unifiee")["taches"]}["mysqldump /a"]["ref"]
+        for i in range(4):
+            self.deposer_run(refa, (datetime.utcnow() - timedelta(days=i + 1)).strftime("%Y-%m-%d") + " 03:00", 9 * 60 * 1000, 0)
+        f = self.ok("frise")
+        self.assertEqual([s["duree_min"] for s in f["segments"] if s["libelle"] == "s1"], [9.0])
+
+
+
     def test_reserve_a_l_administrateur(self):
         for cap in ("unifiee", "audit", "resume", "maintenance_etat"):
             self.assertEqual(self.ex(cap, compte=BEA)["statut"], "echec", cap)

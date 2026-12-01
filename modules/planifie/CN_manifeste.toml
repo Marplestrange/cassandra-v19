@@ -6,19 +6,19 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : planifie
 # ZONE       : CN
-# VERSION CN : 0.1.4  #eb6e66
+# VERSION CN : 0.2.0
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Tout ce qui tourne tout seul sur la machine, et est-ce que ça va : les tâches de Cassandra et celles du système (crontabs, cron.d) fusionnées, l'état de chacune (cassée, en échec, muette), les exécutions réelles consignées par un enrobage, le verrou et la fenêtre, l'enchaînement, la maintenance, les collisions. Réservé à l'administrateur ; privilégié par nature, il passe par le courtier.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.1.4 empreinte=eb6e66 ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.0 empreinte=137b49 ▼▼▼
 [module]
 id = "planifie"
 nom = "Tâches planifiées"
-version = "0.1.4"
+version = "0.2.0"
 noyau_min = "0.1.0"
-description = "Tout ce qui tourne tout seul sur la machine, et est-ce que ça va : les tâches de Cassandra et celles du système (crontabs, cron.d) fusionnées, l'état de chacune (cassée, en échec, muette), les exécutions réelles consignées par un enrobage, le verrou et la fenêtre, l'enchaînement, la maintenance, les collisions. Réservé à l'administrateur ; privilégié par nature, il passe par le courtier."
+description = "Tout ce qui tourne tout seul sur la machine, et est-ce que ça va : les tâches de Cassandra et celles du système (crontabs, cron.d, timers systemd) fusionnées, l'état de chacune (cassée, en échec, muette), les exécutions réelles consignées par un enrobage, le verrou et la fenêtre, l'enchaînement, la maintenance, les collisions, le budget de nuit, la frise des prochaines 24 h. Réservé à l'administrateur ; privilégié par nature, il passe par le courtier."
 confiance = "interne"
 famille = "systeme"
 groupe = "parc"
@@ -37,7 +37,7 @@ libelle = "Une tâche planifiée en panne, en dérive ou qui se chevauche"
 
 [[moteurs]]
 id = "passe"
-libelle = "Range les comptes rendus de l'enrobage dans le journal, lance les tâches enchaînées dont l'amont a réussi, lève la maintenance échue"
+libelle = "Range les comptes rendus de l'enrobage dans le journal, lance les tâches enchaînées dont l'amont a réussi, lève la maintenance échue, purge les exécutions de plus de 90 jours"
 mode = "periodique"
 toutes_les_s = 60
 duree_max_s = 600
@@ -49,7 +49,7 @@ frequence_s = 600
 
 [[racine]]
 id = "lire_crontabs"
-libelle = "Lire les tâches planifiées de tous les utilisateurs (crontabs et /etc/cron.d), cibles manquantes constatées par root"
+libelle = "Lire les tâches planifiées de tous les utilisateurs (crontabs, /etc/cron.d, timers systemd), cibles manquantes constatées par root"
 lecture = true
 
 [[racine]]
@@ -92,7 +92,12 @@ risque = "lecture"
 
 [[capacites]]
 id = "audit"
-libelle = "Les créneaux saturés de tâches lourdes (avec une répartition proposée) et les projets d'infrastructure sans sauvegarde planifiée"
+libelle = "Les créneaux saturés de tâches lourdes (avec une répartition proposée), les projets d'infrastructure sans sauvegarde planifiée et le budget de la fenêtre de nuit"
+risque = "lecture"
+
+[[capacites]]
+id = "frise"
+libelle = "Les déclenchements des prochaines 24 h, un segment par occurrence, pour la frise : collisions de créneau et chevauchements visibles d'un coup d'œil"
 risque = "lecture"
 
 [[capacites]]
@@ -206,6 +211,17 @@ droit = "gerer"
 perimetre = ["l'exécution d'une commande déjà présente dans une table de planification"]
 preuve = "la ligne du journal d'exécution existe (ou l'essai a rendu sa sortie)"
 retour = "retirer la ligne du journal (l'effet de la commande, lui, ne se défait pas)"
+paliers = ["raconter", "auto"]
+qui = ["humain", "cassandra"]
+
+[[capacites]]
+id = "adopter"
+libelle = "Prendre en charge une tâche du système de la crontab d'un utilisateur permis : sa ligne est réécrite enrobée (journalisée) et étiquetée, même horaire, même commande ; la ligne d'origine est retirée pour ne pas tourner deux fois. Refusé pour cron.d et les timers systemd, et pour une commande destructrice"
+risque = "eleve"
+droit = "gerer"
+perimetre = ["une ligne de la crontab d'un utilisateur permis, et sa définition en base"]
+preuve = "la ligne enrobée étiquetée est présente et la ligne d'origine est absente"
+retour = "remettre la ligne d'origine et retirer la définition"
 paliers = ["raconter", "auto"]
 qui = ["humain", "cassandra"]
 

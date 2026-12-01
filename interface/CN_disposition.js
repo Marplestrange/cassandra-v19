@@ -200,6 +200,7 @@
     if (entreeId === "evolution") { window.__evVue = vue || "aujourdhui"; if (typeof window.evAller === "function") setTimeout(function () { window.evAller(window.__evVue); }, 80); }
     if (entreeId === "sites" && typeof window.stVue === "function") setTimeout(function () { window.stVue(vue || "vue"); }, 80);         // l'écran de Sites lit la page demandée par le menu
     if (entreeId === "sensorium" && typeof window.sxAller === "function") setTimeout(function () { window.sxAller(vue || "maintenant"); }, 80);         // l'écran du Sensorium lit la vue demandée par le menu
+    if (entreeId === "automatismes" && typeof window.crVue === "function") setTimeout(function () { window.crVue(vue || "verdict"); }, 80);         // l'écran des Automatismes lit la vue demandée par le menu, comme le Sensorium
     if (entreeId === "securite" && typeof window.scAller === "function" && vue) {
       setTimeout(function() { window.scAller(vue); }, 80);
     }
