@@ -6,13 +6,13 @@
 // MAIL       : marplestrange@cassandra.center
 // MODULE     : interface
 // ZONE       : CN
-// VERSION CN : 0.1.0  #833850
+// VERSION CN : 0.1.0  #9fc5a0
 // VERSION EC : néant
 // EC LIÉES   : néant
 // RÔLE       : La disposition V19 : barre du haut (groupes), colonne de gauche, menu de l'avatar conservé, panneau conversationnel (Itare, Cassandra, invités).
 // MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 // ══════════════════════════════════════════════════════════════════════════════
-// ▼▼▼ BORNE CN version=0.1.0 empreinte=833850 ▼▼▼
+// ▼▼▼ BORNE CN version=0.1.0 empreinte=9fc5a0 ▼▼▼
 /* La disposition V19 : barre du haut (groupes), colonne de gauche, menu de l'avatar conservé, panneau conversationnel (Itare, Cassandra, invités).
    Tout ce qui est CHOISI (groupes, ordre, interlocuteur, idées) vient du serveur : affichage.lire_disposition, lire_idees, lire_fils. Ce fichier dessine et relie à l'ancienne interface
    (onglets V18) ; il ne décide d'aucun accès : le serveur filtre, l'exécuteur refait chaque vérification. Retour à l'ancienne disposition : ?disposition=v18. */
@@ -191,7 +191,9 @@
   }
   function pontVue(entreeId, vue) {
     if (RUBRIQUES_SEULES[entreeId]) setTimeout(function () { rubriqueSeule(RUBRIQUES_SEULES[entreeId]); }, 80);
-    const seg = vue ? SEG_VUE[vue] : SEG_ENTREE[entreeId];
+    // SEG_VUE ne parle que des vues du bureau (agenda, courrier) : sans ce garde, la vue « taches »
+    // d'Automatismes basculait l'écran sur le segment Tâches de l'Agenda — deux vues du même nom.
+    const seg = (vue && (entreeId === "agenda" || entreeId === "courrier")) ? SEG_VUE[vue] : SEG_ENTREE[entreeId];
     if (seg) setTimeout(function () { if (typeof window.buSeg === "function") window.buSeg(seg); }, 80);
     if (entreeId === "panorama") {
       if (typeof window.vuAller === "function") setTimeout(function () { window.vuAller(vue === "systeme" ? "machine" : vue || "verdict"); }, 80);         // l'entrée seule ouvre l'accueil de la rubrique ; « Détails système » est devenu « La machine »
