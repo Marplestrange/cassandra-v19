@@ -6,17 +6,17 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : planifie
 # ZONE       : CN
-# VERSION CN : 0.2.1
+# VERSION CN : 0.2.2
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Tout ce qui tourne tout seul sur la machine, et est-ce que ça va : les tâches de Cassandra et celles du système (crontabs, cron.d) fusionnées, l'état de chacune (cassée, en échec, muette), les exécutions réelles consignées par un enrobage, le verrou et la fenêtre, l'enchaînement, la maintenance, les collisions. Réservé à l'administrateur ; privilégié par nature, il passe par le courtier.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.2.1 empreinte=899475 ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.2 empreinte=4fac4d ▼▼▼
 [module]
 id = "planifie"
 nom = "Tâches planifiées"
-version = "0.2.1"
+version = "0.2.2"
 noyau_min = "0.1.0"
 description = "Tout ce qui tourne tout seul sur la machine, et est-ce que ça va : les tâches de Cassandra et celles du système (crontabs, cron.d, timers systemd) fusionnées, l'état de chacune (cassée, en échec, muette), les exécutions réelles consignées par un enrobage, le verrou et la fenêtre, l'enchaînement, la maintenance, les collisions, le budget de nuit, la frise des prochaines 24 h. Réservé à l'administrateur ; privilégié par nature, il passe par le courtier."
 confiance = "interne"

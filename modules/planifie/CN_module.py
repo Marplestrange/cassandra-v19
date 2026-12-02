@@ -6,13 +6,13 @@
 # MAIL       : marplestrange@cassandra.center
 # MODULE     : planifie
 # ZONE       : CN
-# VERSION CN : 0.2.1
+# VERSION CN : 0.2.2
 # VERSION EC : néant
 # EC LIÉES   : néant
 # RÔLE       : Les tâches planifiées : tout ce qui tourne tout seul sur la machine, et est-ce que ça va.
 # MÉTHODE    : à compléter par l'auteur (comment le fichier s'y prend)
 # ══════════════════════════════════════════════════════════════════════════════
-# ▼▼▼ BORNE CN version=0.2.1 empreinte=ebb9d5 ▼▼▼
+# ▼▼▼ BORNE CN version=0.2.2 empreinte=91a47c ▼▼▼
 """Les tâches planifiées : tout ce qui tourne tout seul sur la machine, et est-ce que ça va.
 
 Porté de la V18 (`cron_*`, `_crontab_*`), avec ses leçons :
@@ -384,7 +384,9 @@ def brancher(ctx):
             elif j.get("genre") == "timer":
                 t = (j.get("timer") or {}).get("suivante") or ""
                 try:
-                    tt = datetime.strptime(t[:16], "%Y-%m-%d %H:%M")
+                    # « suivante » est déjà écrite en UTC (CN_lire_crontabs) : sans fuseau posé, la comparaison à
+                    # `debut` (aware) lèverait « naive and offset-aware » dès le premier timer.
+                    tt = datetime.strptime(t[:16], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
                 except ValueError:
                     continue
                 if debut <= tt <= fin:

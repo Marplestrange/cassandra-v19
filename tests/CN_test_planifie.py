@@ -269,6 +269,14 @@ class Timers(Monde):
         ref = self.t()["/usr/local/bin/sauvegarde-syno.sh"]["ref"]
         self.assertEqual(self.ex("adopter", ref=ref)["statut"], "echec")
 
+    def test_la_frise_accepte_les_timers(self):
+        # « suivante » est un texte UTC ; la frise le compare à son début aware — sans fuseau posé, la comparaison levait
+        # « naive and offset-aware » dès le premier timer, et la vue Frise restait sur « indisponible ».
+        f = self.ok("frise")
+        syno = [s for s in f["segments"] if s["libelle"] == "/usr/local/bin/sauvegarde-syno.sh"]
+        self.assertEqual(len(syno), 1)                              # l'occurrence du timer (dans 5 h) est sur la frise
+        self.assertEqual(syno[0]["at"], (datetime.utcnow() + timedelta(hours=5)).strftime("%H:%M"))
+
 
 class Adoption(Monde):
     def test_adopter_enrobe_et_etiquette_la_tache_du_systeme(self):
