@@ -2,7 +2,7 @@
 # Lit les tâches planifiées de TOUS les utilisateurs (crontabs, /etc/cron.d) ET les timers systemd, à root. Ne modifie rien.
 # Sortie : un tableau JSON [{"user", "horaire", "commande", "source", "etiquette", "manquantes"[, "timer"]}]. Posé par CN_installer.sh du module, root:root 0755.
 # Un timer est rendu comme une tâche : sa source vaut « systemd », son horaire l'expression OnCalendar (ou OnUnitActiveSec…), sa commande le ExecStart
-# de son service, et « timer » porte ce que systemd sait déjà : {unit, actif, suivante, derniere} en UTC « YYYY-MM-DD HH:MM ».
+# de son service, et « timer » porte ce que systemd sait déjà : {unit, service, actif, persistent, suivante, derniere} en UTC « YYYY-MM-DD HH:MM ».
 import json
 import os
 import pwd
@@ -10,6 +10,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import time
 from datetime import datetime, timezone
 
 ETIQUETTE = re.compile(r"\s+# cassandra-id:(\d+)\s*$")
@@ -90,32 +91,58 @@ def lire(texte, user, source, avec_user=False):
     return out
 
 
-def utc_de(us):
-    """Un temps systemd (microsecondes depuis l'époque) en « YYYY-MM-DD HH:MM » UTC — la même écriture que le journal des exécutions."""
+def temps_utc(valeur):
+    """Un temps de `systemctl list-timers --output=json` en « YYYY-MM-DD HH:MM » UTC, comme le journal des exécutions.
+    Selon les versions, next/last valent des microsecondes depuis l'époque (systemd 252) ou une heure locale texte
+    (« Wed 2026-12-02 06:00:00 CET ») : les deux écritures sont traitées, « n/a » ou illisible rend « »."""
+    v = valeur
+    if isinstance(v, str):
+        parts = v.split()
+        if len(parts) < 3:
+            return ""
+        try:
+            local = datetime.strptime(parts[-3] + " " + parts[-2], "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return ""
+        try:
+            return datetime.fromtimestamp(time.mktime(local.timetuple()), timezone.utc).strftime("%Y-%m-%d %H:%M")
+        except (OSError, OverflowError, ValueError):
+            return ""
     try:
-        return datetime.fromtimestamp(int(us) / 1_000_000, timezone.utc).strftime("%Y-%m-%d %H:%M")
+        return datetime.fromtimestamp(int(v) / 1_000_000, timezone.utc).strftime("%Y-%m-%d %H:%M")
     except (TypeError, ValueError, OSError, OverflowError):
         return ""
 
 
-def propriete(unit, champs):
-    """Les valeurs demandées d'une unité, dans l'ordre ; chaque champ une entrée (une valeur multi-ligne est rabotée à la première)."""
+def valeurs_d_unite(unit):
+    """Les propriétés qui nous servent, lues dans la sortie complète de `systemctl show` (systemd 252 : OnCalendar n'est pas une propriété à elle seule, elle vit dans TimersCalendar/TimersMonotonic)."""
     try:
-        r = subprocess.run(["systemctl", "show", unit] + sum([["-p", c] for c in champs], []), capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["systemctl", "show", unit], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):
-        return []
+        return {}
     if r.returncode != 0:
-        return []
-    out = []
+        return {}
+    out = {"calendrier": "", "actif_sec": "", "boot_sec": "", "startup_sec": "", "etat": "", "persistent": ""}
     for l in r.stdout.splitlines():
-        if "=" in l:
-            v = l.split("=", 1)[1].splitlines()[0].strip() if l.split("=", 1)[1] else ""
-            out.append(v)
-    return out[:len(champs)]
+        if l.startswith("TimersCalendar="):
+            m = re.search(r"OnCalendar=([^;]*)", l)
+            if m:
+                out["calendrier"] = m.group(1).strip()
+        elif l.startswith("TimersMonotonic="):
+            for cle, dest in (("OnUnitActiveUSec", "actif_sec"), ("OnBootUSec", "boot_sec"), ("OnStartupUSec", "startup_sec")):
+                if dest and not out[dest]:
+                    m = re.search(cle + r"=([^;]*)", l)
+                    if m:
+                        out[dest] = m.group(1).strip()
+        elif l.startswith("ActiveState="):
+            out["etat"] = l.split("=", 1)[1].strip()
+        elif l.startswith("Persistent="):
+            out["persistent"] = l.split("=", 1)[1].strip()
+    return out
 
 
 def timers():
-    """Les timers systemd qui déclenchent un service avec un ExecStart. Sans systemd (ou sans list-tims JSON), rien : le module ne devine pas."""
+    """Les timers systemd qui déclenchent un service avec un ExecStart. Sans systemd (ou sans list-timers JSON), rien : le module ne devine pas."""
     try:
         r = subprocess.run(["systemctl", "list-timers", "--all", "--no-pager", "--output=json"], capture_output=True, text=True, timeout=15)
     except (OSError, subprocess.TimeoutExpired):
@@ -133,9 +160,10 @@ def timers():
         unit = str(t.get("unit") or "")
         if not unit.endswith(".timer"):
             continue
-        svc = unit[:-len(".timer")] + ".service"
-        props = propriete(unit, ["OnCalendar", "OnUnitActiveSec", "OnBootSec", "OnStartupSec", "ActiveState", "Persistent"])
-        calendrier, actif_sec, boot_sec, startup_sec, etat, persistent = (props + [""] * 6)[:6]
+        svc = str(t.get("activates") or "") or (unit[:-len(".timer")] + ".service")
+        props = valeurs_d_unite(unit)
+        calendrier, actif_sec, boot_sec, startup_sec = props.get("calendrier", ""), props.get("actif_sec", ""), props.get("boot_sec", ""), props.get("startup_sec", "")
+        etat, persistent = props.get("etat", ""), props.get("persistent", "")
         execstart = subprocess.run(["systemctl", "show", svc, "-p", "ExecStart", "--value"], capture_output=True, text=True, timeout=10)
         argv = ""
         if execstart.returncode == 0:
@@ -155,7 +183,7 @@ def timers():
             horaire = ""
         out.append({"user": "root", "horaire": horaire, "commande": argv, "source": "systemd", "etiquette": "", "manquantes": manquantes(argv),
                     "timer": {"unit": unit, "service": svc, "actif": 1 if etat == "active" else 0, "persistent": 1 if persistent in ("yes", "1") else 0,
-                              "suivante": utc_de(t.get("nextUS")), "derniere": utc_de(t.get("lastUS"))}})
+                              "suivante": temps_utc(t.get("next")), "derniere": temps_utc(t.get("last"))}})
     return out
 
 
